@@ -381,23 +381,22 @@
       if (isScanning) stopScanner();
     }
 
-    // UNIVERSAL SMART METER EXTRACTOR
-    // Automatically detects meter serial numbers from ANY manufacturer JSON, Box QR, Range, or Plain Text
+    // STRICT UNIVERSAL METER EXTRACTOR (2 Capital Letters + Digits)
     function extractMeterNumbers(rawText) {
       const cleaned = (rawText || '').trim();
       if (!cleaned) return [];
 
-      // 1. Match standard Smart Meter Serial Numbers (e.g. AL2681979, AV10098847, KB1234567)
-      // Pattern: 2-3 letters followed by 6-10 digits, not attached to hyphens/slashes (ignores model nos like APL-SM346 or dates)
       const upperText = cleaned.toUpperCase();
-      const serialMatches = upperText.match(/(?<![A-Z0-9\-\/])[A-Z]{2,3}[0-9]{6,10}(?![A-Z0-9\-\/])/g);
+
+      // 1. Match exact 2 Capital Letters + 6 to 12 Digits (e.g., AL2681979, AV10098847)
+      const serialMatches = upperText.match(/(?<![A-Z0-9\-\/])[A-Z]{2}[0-9]{6,12}(?![A-Z0-9\-\/])/g);
 
       if (serialMatches && serialMatches.length > 0) {
         return [...new Set(serialMatches)];
       }
 
       // 2. Fallback: If box QR only contains a serial range like "AV10098847-AV10098852"
-      const rangeMatch = upperText.match(/([A-Z]{2,3})([0-9]{6,10})\s*-\s*\1([0-9]{6,10})/);
+      const rangeMatch = upperText.match(/(?<![A-Z0-9])([A-Z]{2})([0-9]{6,12})\s*-\s*\1([0-9]{6,12})(?![A-Z0-9])/);
       if (rangeMatch) {
         const prefix = rangeMatch[1];
         const startNum = parseInt(rangeMatch[2], 10);
@@ -412,7 +411,7 @@
         }
       }
 
-      // 3. Fallback for plain manual entry (if someone types a shorter custom code)
+      // 3. Fallback for plain manual entry
       if (!cleaned.startsWith('{') && !cleaned.startsWith('[')) {
         const single = upperText.split(/[|,]/)[0].trim();
         if (single) return [single];
