@@ -14,7 +14,7 @@
     #scannerWrapper {
       width: 100%;
       max-width: 320px;
-      height: 235px;
+      height: 230px;
       margin: 0 auto;
       border-radius: 1rem;
       position: relative;
@@ -38,8 +38,8 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: 185px;
-      height: 155px;
+      width: 195px;
+      height: 165px;
       pointer-events: none;
       z-index: 20;
     }
@@ -56,7 +56,7 @@
 
     @keyframes scanLaser {
       0% { transform: translateY(6px); }
-      100% { transform: translateY(142px); }
+      100% { transform: translateY(152px); }
     }
     .laser-line {
       position: absolute;
@@ -160,22 +160,13 @@
             <div class="laser-line"></div>
           </div>
 
-          <!-- Torch Button (Shown if device supports flash) -->
-          <button type="button" id="torchBtn" onclick="event.stopPropagation(); toggleTorch();" class="hidden absolute top-2.5 right-2.5 z-30 bg-black/70 text-white text-xs font-semibold px-2.5 py-1 rounded-full border border-white/25">
-            🔦 Flash
-          </button>
-
           <!-- Live Mode Badge -->
           <div class="absolute bottom-2 inset-x-0 text-center z-30 pointer-events-none">
             <span id="scanPulseBadge" class="bg-black/75 text-emerald-300 text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
-              ⚡ Hold 15cm away • Continuous Active
+              ⚡ Continuous Scan Active
             </span>
           </div>
         </div>
-
-        <!-- Hidden file input for Photo QR Scan fallback -->
-        <div id="qrFileTemp" class="hidden"></div>
-        <input type="file" id="photoQrInput" accept="image/*" capture="environment" class="hidden">
 
         <!-- Scan Mode Selector (Single vs Continuous) -->
         <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
@@ -187,17 +178,12 @@
           </button>
         </div>
         
-        <div class="flex gap-2">
-          <button id="scanBtn" class="flex-1 py-3.5 bg-blue-800 hover:bg-blue-900 text-white font-semibold rounded-xl flex items-center justify-center gap-2 shadow transition active:scale-95">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-            </svg>
-            <span id="scanBtnText">Scan Box / Meter QR</span>
-          </button>
-          <button type="button" id="photoScanBtn" onclick="triggerPhotoScan()" title="Take Macro Photo to Scan Tiny QR" class="px-3.5 py-3.5 bg-slate-700 hover:bg-slate-800 text-white font-semibold rounded-xl flex items-center justify-center shadow transition active:scale-95 shrink-0">
-            📷
-          </button>
-        </div>
+        <button id="scanBtn" class="w-full py-3.5 bg-blue-800 hover:bg-blue-900 text-white font-semibold rounded-xl flex items-center justify-center gap-2 shadow transition active:scale-95">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+          </svg>
+          <span id="scanBtnText">Scan Box / Meter QR</span>
+        </button>
 
         <div class="flex gap-2 pt-0.5">
           <input type="text" id="manualInput" placeholder="Enter Meter No (e.g. AL2681979)" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50 uppercase font-mono">
@@ -332,7 +318,7 @@
       } else {
         contBtn.className = "py-1.5 rounded-lg transition bg-white text-blue-900 shadow-sm";
         singleBtn.className = "py-1.5 rounded-lg transition text-slate-600";
-        if (pulseBadge) pulseBadge.innerText = "⚡ Hold 15cm away • Continuous Active";
+        if (pulseBadge) pulseBadge.innerText = "⚡ Continuous Scan Active";
       }
     }
 
@@ -444,7 +430,7 @@
       const meterList = extractMeterNumbers(rawQrValue);
       if (meterList.length === 0) {
         if (!isFromCamera) {
-          alert("No valid meter serial number found in the scanned image/text.");
+          alert("No valid meter serial number found in the scanned QR code.");
         }
         return { added: 0, duplicates: 0, invalid: true };
       }
@@ -467,6 +453,7 @@
       const newlyAdded = [];
       const duplicateEntries = [];
 
+      // Process in reverse order so unshift keeps ascending serial order at the top
       [...meterList].reverse().forEach(serial => {
         const existing = issuedRecords.find(r => r.serial === serial);
         if (existing) {
@@ -632,52 +619,22 @@
       if (e.key === 'Enter') issueMeters(e.target.value, false);
     });
 
-    // --- MACRO PHOTO CAPTURE FALLBACK (Uses Native Phone Camera Autofocus) ---
-    function triggerPhotoScan() {
-      const techName = document.getElementById('techNameInput').value.trim();
-      const diName = document.getElementById('diNameInput').value.trim();
-      if (!techName || !diName) {
-        alert("Please enter Technician Name and DI Name first.");
-        return;
-      }
-      if (isScanning) stopScanner();
-      document.getElementById('photoQrInput').click();
-    }
-
-    document.getElementById('photoQrInput').addEventListener('change', async function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      try {
-        const fileScanner = new Html5Qrcode("qrFileTemp");
-        const decodedText = await fileScanner.scanFile(file, true);
-        issueMeters(decodedText, false);
-      } catch (err) {
-        alert("Could not read QR from photo. Hold camera slightly farther (15cm) to avoid glare and try again.");
-      } finally {
-        e.target.value = '';
-      }
-    });
-
-    // --- HIGH-COMPATIBILITY DUAL-ENGINE SCANNER ---
+    // --- HD AUTO-FOCUS DUAL-MODE SCANNER ENGINE ---
     let isScanning = false;
     let mediaStream = null;
     let videoTrack = null;
-    let torchOn = false;
     let scanLoopId = null;
     let html5QrCode = null;
     let lastScannedCode = "";
     let lastScannedTime = 0;
 
-    async function toggleTorch() {
-      if (!videoTrack) return;
+    async function applyAdvancedCameraConstraints(track) {
+      if (!track || !track.getCapabilities) return;
       try {
-        torchOn = !torchOn;
-        await videoTrack.applyConstraints({ advanced: [{ torch: torchOn }] });
-        const btn = document.getElementById('torchBtn');
-        btn.innerText = torchOn ? "🔦 On" : "🔦 Flash";
-        btn.className = torchOn
-          ? "absolute top-2.5 right-2.5 z-30 bg-amber-500 text-black text-xs font-bold px-2.5 py-1 rounded-full"
-          : "absolute top-2.5 right-2.5 z-30 bg-black/70 text-white text-xs font-semibold px-2.5 py-1 rounded-full border border-white/25";
+        const caps = track.getCapabilities();
+        if (caps.focusMode && caps.focusMode.includes('continuous')) {
+          await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+        }
       } catch (e) {}
     }
 
@@ -691,7 +648,7 @@
           badge.innerText = "🎯 Refocusing...";
           setTimeout(() => {
             if (isScanning) {
-              badge.innerText = scanMode === 'single' ? "🎯 Single Scan (Auto-Close)" : "⚡ Hold 15cm away • Continuous Active";
+              badge.innerText = scanMode === 'single' ? "🎯 Single Scan (Auto-Close)" : "⚡ Continuous Scan Active";
             }
           }, 700);
         }
@@ -719,7 +676,7 @@
 
       wrapper.classList.remove('hidden');
       btnText.innerText = "Stop Scanner";
-      pulseBadge.innerText = scanMode === 'single' ? "🎯 Single Scan (Auto-Close)" : "⚡ Hold 15cm away • Continuous Active";
+      pulseBadge.innerText = scanMode === 'single' ? "🎯 Single Scan (Auto-Close)" : "⚡ Continuous Scan Active";
       isScanning = true;
       lastScannedCode = "";
 
@@ -741,7 +698,7 @@
           pulseBadge.innerText = "⚠️ NIC/Other QR — Scan Meter QR";
           setTimeout(() => {
             if (isScanning) {
-              pulseBadge.innerText = scanMode === 'single' ? "🎯 Single Scan (Auto-Close)" : "⚡ Hold 15cm away • Continuous Active";
+              pulseBadge.innerText = scanMode === 'single' ? "🎯 Single Scan (Auto-Close)" : "⚡ Continuous Scan Active";
             }
           }, 1300);
           return;
@@ -760,19 +717,24 @@
 
         setTimeout(() => {
           if (isScanning && scanMode === 'continuous') {
-            pulseBadge.innerText = "⚡ Hold 15cm away • Continuous Active";
+            pulseBadge.innerText = "⚡ Continuous Scan Active";
           }
         }, 1400);
       };
 
-      // 1. Standard Rear Camera Stream (Same reliable lens selection as QC Scanner)
+      // 1. Direct Native Hardware BarcodeDetector with Full HD + Continuous Auto-Focus
       if ('BarcodeDetector' in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         try {
           nativeVid.classList.remove('hidden');
           readerDiv.classList.add('hidden');
 
           mediaStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "environment" },
+            video: {
+              facingMode: { ideal: "environment" },
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
+              focusMode: { ideal: "continuous" }
+            },
             audio: false
           });
 
@@ -782,15 +744,7 @@
           }
 
           videoTrack = mediaStream.getVideoTracks()[0];
-          if (videoTrack && videoTrack.getCapabilities) {
-            const caps = videoTrack.getCapabilities();
-            if (caps.torch) {
-              document.getElementById('torchBtn').classList.remove('hidden');
-            }
-            if (caps.focusMode && caps.focusMode.includes('continuous')) {
-              videoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
-            }
-          }
+          await applyAdvancedCameraConstraints(videoTrack);
 
           nativeVid.srcObject = mediaStream;
           await nativeVid.play();
@@ -826,7 +780,7 @@
         }
       }
 
-      // 2. Fallback Mode (Html5Qrcode)
+      // 2. Fallback Mode (Html5Qrcode with Full HD & qrbox)
       try {
         readerDiv.classList.remove('hidden');
         readerDiv.innerHTML = "";
@@ -834,7 +788,17 @@
 
         await html5QrCode.start(
           { facingMode: "environment" },
-          { fps: 20, experimentalFeatures: { useBarCodeDetectorIfSupported: true } },
+          {
+            fps: 20,
+            qrbox: { width: 190, height: 170 },
+            videoConstraints: {
+              facingMode: "environment",
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
+              focusMode: "continuous"
+            },
+            experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+          },
           (decodedText) => handleDecoded(decodedText),
           () => {}
         );
@@ -846,13 +810,10 @@
 
     function stopScanner() {
       isScanning = false;
-      torchOn = false;
       const wrapper = document.getElementById('scannerWrapper');
       const nativeVid = document.getElementById('nativeVideo');
       const readerDiv = document.getElementById('reader');
       const btnText = document.getElementById('scanBtnText');
-
-      document.getElementById('torchBtn').classList.add('hidden');
 
       if (scanLoopId) {
         cancelAnimationFrame(scanLoopId);
