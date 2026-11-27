@@ -14,7 +14,7 @@
     #scannerWrapper {
       width: 100%;
       max-width: 320px;
-      height: 245px;
+      height: 230px;
       margin: 0 auto;
       border-radius: 1rem;
       position: relative;
@@ -35,7 +35,7 @@
     /* Lightweight Target Frame */
     .scanner-target {
       position: absolute;
-      top: 46%;
+      top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
       width: 195px;
@@ -160,14 +160,6 @@
             <div class="laser-line"></div>
           </div>
 
-          <!-- Zoom & Focus Controls Overlay -->
-          <div id="zoomControls" class="hidden absolute top-2 inset-x-2 z-30 flex items-center justify-center gap-1.5" onclick="event.stopPropagation()">
-            <button type="button" onclick="setCameraZoom(1)" class="zoom-btn bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/25">1x</button>
-            <button type="button" onclick="setCameraZoom(1.5)" class="zoom-btn bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/25">1.5x</button>
-            <button type="button" onclick="setCameraZoom(2)" class="zoom-btn bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/25">2x</button>
-            <button type="button" onclick="setCameraZoom(2.5)" class="zoom-btn bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/25">2.5x</button>
-          </div>
-
           <!-- Live Mode Badge -->
           <div class="absolute bottom-2 inset-x-0 text-center z-30 pointer-events-none">
             <span id="scanPulseBadge" class="bg-black/75 text-emerald-300 text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
@@ -194,7 +186,7 @@
         </button>
 
         <div class="flex gap-2 pt-0.5">
-          <input type="text" id="manualInput" placeholder="Enter Meter No (e.g. AL2684012)" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50 uppercase font-mono">
+          <input type="text" id="manualInput" placeholder="Enter Meter No (e.g. AL2681979)" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50 uppercase font-mono">
           <button id="issueBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm active:scale-95 transition shrink-0">Issue</button>
         </div>
       </div>
@@ -289,7 +281,7 @@
 
       if (!isDetailsLocked) {
         if (!techEl.value.trim() || !diEl.value.trim()) {
-          alert("Lock karne se pehle Technician Name aur DI Name zaroor bharein.");
+          alert("Please enter both Technician Name and DI Name before locking.");
           return;
         }
         isDetailsLocked = true;
@@ -389,17 +381,27 @@
       if (isScanning) stopScanner();
     }
 
-    // Universal Meter Extractor: Handles Standard JSON, Unquoted JS-Object JSON ("Meter Sr No": [...]), and Single Meter Strings
+    // Universal Meter Extractor:
+    // 1) Single Meter JSON: {"meter_serial_no": "AL2681979", ...}
+    // 2) Box QR JSON / JS-Object: {"MeterNo": [...]} or {Meter Sr No: [...]}
+    // 3) Plain Serial / Manual Text
     function extractMeterNumbers(rawText) {
       const cleaned = (rawText || '').trim();
       if (!cleaned) return [];
 
-      // 1. Box QR Object (with or without quotes on keys, e.g., MeterNo, Meter Sr No, MeterSrNo)
+      // Case 1: Object / JSON format ({ ... })
       if (cleaned.startsWith('{') && cleaned.endsWith('}')) {
-        // First try standard JSON.parse
         try {
           const data = JSON.parse(cleaned);
           if (data && typeof data === 'object') {
+            // Check for single meter key ("meter_serial_no")
+            for (const key of Object.keys(data)) {
+              if (/meter_serial_no|serial_no|meterserialno/i.test(key) && typeof data[key] === 'string') {
+                const val = data[key].trim().toUpperCase();
+                if (val) return [val];
+              }
+            }
+            // Check for box meter array ("MeterNo", "Meter Sr No", etc.)
             for (const key of Object.keys(data)) {
               if (Array.isArray(data[key]) && /meter/i.test(key)) {
                 return data[key].map(m => String(m).trim().toUpperCase()).filter(Boolean);
@@ -408,7 +410,12 @@
           }
         } catch (e) {}
 
-        // Fallback for unquoted keys like { BoxNo: "4061", Meter Sr No: [ "AL2684012", ... ] }
+        // Regex fallback for unquoted keys (e.g. { BoxNo: "4061", Meter Sr No: [ "AL2684012", ... ] })
+        const singleMatch = cleaned.match(/["']?meter_serial_no["']?\s*:\s*["']([^"']+)["']/i);
+        if (singleMatch && singleMatch[1]) {
+          return [singleMatch[1].trim().toUpperCase()];
+        }
+
         const arrayBlockMatch = cleaned.match(/\[([^\]]+)\]/);
         if (arrayBlockMatch && arrayBlockMatch[1]) {
           const items = arrayBlockMatch[1]
@@ -419,7 +426,7 @@
         }
       }
 
-      // 2. Single meter QR (pipe or comma separated, or plain serial)
+      // Case 2: Pipe/Comma separated or Plain Serial
       if (cleaned.includes('|')) {
         return [cleaned.split('|')[0].trim().toUpperCase()];
       }
@@ -447,7 +454,7 @@
 
       if (!techName || !diName || !issueDateRaw) {
         if (isScanning) stopScanner();
-        alert("Please fill Date of Issue, DI Name, and Technician Name before scanning!");
+        alert("Please fill in Date of Issue, DI Name, and Technician Name before scanning.");
         return { added: 0, duplicates: 0 };
       }
 
@@ -493,8 +500,8 @@
         playScanBeep(true);
         dupAlert.classList.remove('hidden');
         dupAlert.innerText = duplicateEntries.length === 1
-          ? `⚠️ Duplicate! ${duplicateEntries[0].serial} pehle hi ${duplicateEntries[0].technician} ko (${duplicateEntries[0].date}) issue ho chuka hai!`
-          : `⚠️ Duplicate Box! Is box ke saare ${duplicateEntries.length} meters pehle hi issue ho chuke hain!`;
+          ? `⚠️ Duplicate! ${duplicateEntries[0].serial} was already issued to ${duplicateEntries[0].technician} on ${duplicateEntries[0].date}.`
+          : `⚠️ Duplicate Box! All ${duplicateEntries.length} meters in this box have already been issued.`;
         successBanner.classList.add('hidden');
       } else {
         playScanBeep(false);
@@ -505,7 +512,7 @@
 
         if (duplicateEntries.length > 0) {
           dupAlert.classList.remove('hidden');
-          dupAlert.innerText = `⚠️ Note: ${duplicateEntries.length} meter(s) pehle se issued the, baaki ${newlyAdded.length} add ho gaye.`;
+          dupAlert.innerText = `⚠️ Note: ${duplicateEntries.length} meter(s) were already issued; ${newlyAdded.length} new meter(s) added.`;
         } else {
           dupAlert.classList.add('hidden');
         }
@@ -624,7 +631,7 @@
       if (e.key === 'Enter') issueMeters(e.target.value);
     });
 
-    // --- HD AUTO-FOCUS & ZOOM DUAL-MODE SCANNER ENGINE ---
+    // --- HD AUTO-FOCUS DUAL-MODE SCANNER ENGINE ---
     let isScanning = false;
     let mediaStream = null;
     let videoTrack = null;
@@ -637,39 +644,9 @@
       if (!track || !track.getCapabilities) return;
       try {
         const caps = track.getCapabilities();
-        const adv = [];
-
         if (caps.focusMode && caps.focusMode.includes('continuous')) {
-          adv.push({ focusMode: 'continuous' });
+          await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
         }
-        if (caps.zoom) {
-          document.getElementById('zoomControls').classList.remove('hidden');
-          // Slight 1.3x default zoom helps small meter QR codes focus faster
-          const defaultZoom = Math.min(Math.max(1.3, caps.zoom.min), caps.zoom.max);
-          adv.push({ zoom: defaultZoom });
-        }
-
-        if (adv.length > 0) {
-          await track.applyConstraints({ advanced: adv });
-        }
-      } catch (e) {}
-    }
-
-    async function setCameraZoom(level) {
-      if (!videoTrack || !videoTrack.getCapabilities) return;
-      try {
-        const caps = videoTrack.getCapabilities();
-        if (!caps.zoom) return;
-        const clamped = Math.min(Math.max(level, caps.zoom.min), caps.zoom.max);
-        await videoTrack.applyConstraints({ advanced: [{ zoom: clamped }] });
-
-        document.querySelectorAll('.zoom-btn').forEach(btn => {
-          if (btn.innerText === `${level}x`) {
-            btn.className = "zoom-btn bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-300";
-          } else {
-            btn.className = "zoom-btn bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/25";
-          }
-        });
       } catch (e) {}
     }
 
@@ -699,7 +676,7 @@
       const techName = document.getElementById('techNameInput').value.trim();
       const diName = document.getElementById('diNameInput').value.trim();
       if (!techName || !diName) {
-        alert("Scanner kholne se pehle Technician Name aur DI Name bharein.");
+        alert("Please enter Technician Name and DI Name before opening the scanner.");
         return;
       }
 
@@ -833,8 +810,6 @@
       const nativeVid = document.getElementById('nativeVideo');
       const readerDiv = document.getElementById('reader');
       const btnText = document.getElementById('scanBtnText');
-
-      document.getElementById('zoomControls').classList.add('hidden');
 
       if (scanLoopId) {
         cancelAnimationFrame(scanLoopId);
