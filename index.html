@@ -38,8 +38,8 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: 195px;
-      height: 165px;
+      width: 185px;
+      height: 155px;
       pointer-events: none;
       z-index: 20;
     }
@@ -56,7 +56,7 @@
 
     @keyframes scanLaser {
       0% { transform: translateY(6px); }
-      100% { transform: translateY(152px); }
+      100% { transform: translateY(142px); }
     }
     .laser-line {
       position: absolute;
@@ -381,22 +381,21 @@
       if (isScanning) stopScanner();
     }
 
-    // STRICT UNIVERSAL METER EXTRACTOR (2 Capital Letters + Digits)
+    // UNIVERSAL SMART METER EXTRACTOR (2 Capital Letters + 6 to 12 Digits)
     function extractMeterNumbers(rawText) {
       const cleaned = (rawText || '').trim();
       if (!cleaned) return [];
 
       const upperText = cleaned.toUpperCase();
 
-      // 1. Match exact 2 Capital Letters + 6 to 12 Digits (e.g., AL2681979, AV10098847)
-      const serialMatches = upperText.match(/(?<![A-Z0-9\-\/])[A-Z]{2}[0-9]{6,12}(?![A-Z0-9\-\/])/g);
-
+      // 1. Standard word-boundary match for 2 Capital Letters + 6 to 12 Digits (e.g., AL2681979, AV10098847)
+      const serialMatches = upperText.match(/\b[A-Z]{2}[0-9]{6,12}\b/g);
       if (serialMatches && serialMatches.length > 0) {
         return [...new Set(serialMatches)];
       }
 
-      // 2. Fallback: If box QR only contains a serial range like "AV10098847-AV10098852"
-      const rangeMatch = upperText.match(/(?<![A-Z0-9])([A-Z]{2})([0-9]{6,12})\s*-\s*\1([0-9]{6,12})(?![A-Z0-9])/);
+      // 2. Fallback: Serial range like "AV10098847-AV10098852"
+      const rangeMatch = upperText.match(/\b([A-Z]{2})([0-9]{6,12})\s*-\s*\1([0-9]{6,12})\b/);
       if (rangeMatch) {
         const prefix = rangeMatch[1];
         const startNum = parseInt(rangeMatch[2], 10);
@@ -411,7 +410,7 @@
         }
       }
 
-      // 3. Fallback for plain manual entry
+      // 3. Fallback for plain manual entry (non-JSON text)
       if (!cleaned.startsWith('{') && !cleaned.startsWith('[')) {
         const single = upperText.split(/[|,]/)[0].trim();
         if (single) return [single];
@@ -427,11 +426,13 @@
       return yyyyMmDd;
     }
 
-    function issueMeters(rawQrValue) {
+    function issueMeters(rawQrValue, isFromCamera = false) {
       const meterList = extractMeterNumbers(rawQrValue);
       if (meterList.length === 0) {
-        alert("No valid meter serial number found in the scanned QR code.");
-        return { added: 0, duplicates: 0 };
+        if (!isFromCamera) {
+          alert("No valid meter serial number found.");
+        }
+        return { added: 0, duplicates: 0, invalid: true };
       }
 
       const techName = document.getElementById('techNameInput').value.trim().toUpperCase();
@@ -529,7 +530,7 @@
       document.getElementById('manualInput').value = '';
       renderIssuedList();
 
-      return { added: newlyAdded.length, duplicates: duplicateEntries.length };
+      return { added: newlyAdded.length, duplicates: duplicateEntries.length, invalid: false };
     }
 
     function renderIssuedList() {
@@ -611,11 +612,11 @@
     }
 
     document.getElementById('issueBtn').addEventListener('click', () => {
-      issueMeters(document.getElementById('manualInput').value);
+      issueMeters(document.getElementById('manualInput').value, false);
     });
 
     document.getElementById('manualInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') issueMeters(e.target.value);
+      if (e.key === 'Enter') issueMeters(e.target.value, false);
     });
 
     // --- HD AUTO-FOCUS DUAL-MODE SCANNER ENGINE ---
@@ -684,20 +685,31 @@
         const rawTrimmed = (rawText || '').trim();
         const now = Date.now();
 
-        if (scanMode === 'single') {
-          stopScanner();
-          issueMeters(rawTrimmed);
-          return;
-        }
-
-        if (rawTrimmed === lastScannedCode && (now - lastScannedTime) < 2000) {
+        if (rawTrimmed === lastScannedCode && (now - lastScannedTime) < 1800) {
           return;
         }
 
         lastScannedCode = rawTrimmed;
         lastScannedTime = now;
 
-        const res = issueMeters(rawTrimmed);
+        const res = issueMeters(rawTrimmed, true);
+
+        // If scanned QR was NIC/Modem QR (no meter serial), keep camera open and show non-blocking hint
+        if (res.invalid) {
+          pulseBadge.innerText = "⚠️ NIC/Other QR — Scan Meter QR";
+          setTimeout(() => {
+            if (isScanning) {
+              pulseBadge.innerText = scanMode === 'single' ? "🎯 Single Scan (Auto-Close)" : "⚡ Continuous Scan Active";
+            }
+          }, 1300);
+          return;
+        }
+
+        if (scanMode === 'single') {
+          stopScanner();
+          return;
+        }
+
         if (res.added > 0) {
           pulseBadge.innerText = `✅ +${res.added} Meter(s) Issued!`;
         } else if (res.duplicates > 0) {
@@ -748,7 +760,14 @@
               try {
                 const codes = await detector.detect(nativeVid);
                 if (codes && codes.length > 0) {
-                  handleDecoded(codes[0].rawValue);
+                  // Check all visible QR codes in frame (e.g. if both NIC & Meter QR are in view)
+                  for (const code of codes) {
+                    const m = extractMeterNumbers(code.rawValue);
+                    if (m.length > 0) {
+                      handleDecoded(code.rawValue);
+                      break;
+                    }
+                  }
                   if (!isScanning) return;
                 }
               } catch (e) {}
@@ -773,7 +792,7 @@
           { facingMode: "environment" },
           {
             fps: 20,
-            qrbox: { width: 200, height: 180 },
+            qrbox: { width: 190, height: 170 },
             videoConstraints: {
               facingMode: "environment",
               width: { ideal: 1920 },
