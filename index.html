@@ -381,59 +381,44 @@
       if (isScanning) stopScanner();
     }
 
-    // Universal Meter Extractor:
-    // 1) Single Meter JSON: {"meter_serial_no": "AL2681979", ...}
-    // 2) Box QR JSON / JS-Object: {"MeterNo": [...]} or {Meter Sr No: [...]}
-    // 3) Plain Serial / Manual Text
+    // UNIVERSAL SMART METER EXTRACTOR
+    // Automatically detects meter serial numbers from ANY manufacturer JSON, Box QR, Range, or Plain Text
     function extractMeterNumbers(rawText) {
       const cleaned = (rawText || '').trim();
       if (!cleaned) return [];
 
-      // Case 1: Object / JSON format ({ ... })
-      if (cleaned.startsWith('{') && cleaned.endsWith('}')) {
-        try {
-          const data = JSON.parse(cleaned);
-          if (data && typeof data === 'object') {
-            // Check for single meter key ("meter_serial_no")
-            for (const key of Object.keys(data)) {
-              if (/meter_serial_no|serial_no|meterserialno/i.test(key) && typeof data[key] === 'string') {
-                const val = data[key].trim().toUpperCase();
-                if (val) return [val];
-              }
-            }
-            // Check for box meter array ("MeterNo", "Meter Sr No", etc.)
-            for (const key of Object.keys(data)) {
-              if (Array.isArray(data[key]) && /meter/i.test(key)) {
-                return data[key].map(m => String(m).trim().toUpperCase()).filter(Boolean);
-              }
-            }
+      // 1. Match standard Smart Meter Serial Numbers (e.g. AL2681979, AV10098847, KB1234567)
+      // Pattern: 2-3 letters followed by 6-10 digits, not attached to hyphens/slashes (ignores model nos like APL-SM346 or dates)
+      const upperText = cleaned.toUpperCase();
+      const serialMatches = upperText.match(/(?<![A-Z0-9\-\/])[A-Z]{2,3}[0-9]{6,10}(?![A-Z0-9\-\/])/g);
+
+      if (serialMatches && serialMatches.length > 0) {
+        return [...new Set(serialMatches)];
+      }
+
+      // 2. Fallback: If box QR only contains a serial range like "AV10098847-AV10098852"
+      const rangeMatch = upperText.match(/([A-Z]{2,3})([0-9]{6,10})\s*-\s*\1([0-9]{6,10})/);
+      if (rangeMatch) {
+        const prefix = rangeMatch[1];
+        const startNum = parseInt(rangeMatch[2], 10);
+        const endNum = parseInt(rangeMatch[3], 10);
+        const padLen = rangeMatch[2].length;
+        if (endNum >= startNum && (endNum - startNum) <= 50) {
+          const list = [];
+          for (let n = startNum; n <= endNum; n++) {
+            list.push(prefix + String(n).padStart(padLen, '0'));
           }
-        } catch (e) {}
-
-        // Regex fallback for unquoted keys (e.g. { BoxNo: "4061", Meter Sr No: [ "AL2684012", ... ] })
-        const singleMatch = cleaned.match(/["']?meter_serial_no["']?\s*:\s*["']([^"']+)["']/i);
-        if (singleMatch && singleMatch[1]) {
-          return [singleMatch[1].trim().toUpperCase()];
-        }
-
-        const arrayBlockMatch = cleaned.match(/\[([^\]]+)\]/);
-        if (arrayBlockMatch && arrayBlockMatch[1]) {
-          const items = arrayBlockMatch[1]
-            .split(',')
-            .map(s => s.replace(/["'\s\r\n]/g, '').toUpperCase())
-            .filter(Boolean);
-          if (items.length > 0) return items;
+          return list;
         }
       }
 
-      // Case 2: Pipe/Comma separated or Plain Serial
-      if (cleaned.includes('|')) {
-        return [cleaned.split('|')[0].trim().toUpperCase()];
+      // 3. Fallback for plain manual entry (if someone types a shorter custom code)
+      if (!cleaned.startsWith('{') && !cleaned.startsWith('[')) {
+        const single = upperText.split(/[|,]/)[0].trim();
+        if (single) return [single];
       }
-      if (cleaned.includes(',')) {
-        return cleaned.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
-      }
-      return [cleaned.toUpperCase()];
+
+      return [];
     }
 
     function formatDisplayDate(yyyyMmDd) {
@@ -445,7 +430,10 @@
 
     function issueMeters(rawQrValue) {
       const meterList = extractMeterNumbers(rawQrValue);
-      if (meterList.length === 0) return { added: 0, duplicates: 0 };
+      if (meterList.length === 0) {
+        alert("No valid meter serial number found in the scanned QR code.");
+        return { added: 0, duplicates: 0 };
+      }
 
       const techName = document.getElementById('techNameInput').value.trim().toUpperCase();
       const diName = document.getElementById('diNameInput').value.trim().toUpperCase();
