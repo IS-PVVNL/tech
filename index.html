@@ -14,7 +14,7 @@
     #scannerWrapper {
       width: 100%;
       max-width: 320px;
-      height: 230px;
+      height: 245px;
       margin: 0 auto;
       border-radius: 1rem;
       position: relative;
@@ -35,10 +35,10 @@
     /* Lightweight Target Frame */
     .scanner-target {
       position: absolute;
-      top: 50%;
+      top: 46%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: 190px;
+      width: 195px;
       height: 165px;
       pointer-events: none;
       z-index: 20;
@@ -148,7 +148,7 @@
 
       <!-- Scanner Controls -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 space-y-3">
-        <div id="scannerWrapper" class="hidden">
+        <div id="scannerWrapper" class="hidden" onclick="triggerRefocus()">
           <video id="nativeVideo" class="hidden" playsinline muted></video>
           <div id="reader" class="hidden"></div>
           
@@ -158,6 +158,14 @@
             <span class="corner bot-l"></span>
             <span class="corner bot-r"></span>
             <div class="laser-line"></div>
+          </div>
+
+          <!-- Zoom & Focus Controls Overlay -->
+          <div id="zoomControls" class="hidden absolute top-2 inset-x-2 z-30 flex items-center justify-center gap-1.5" onclick="event.stopPropagation()">
+            <button type="button" onclick="setCameraZoom(1)" class="zoom-btn bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/25">1x</button>
+            <button type="button" onclick="setCameraZoom(1.5)" class="zoom-btn bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/25">1.5x</button>
+            <button type="button" onclick="setCameraZoom(2)" class="zoom-btn bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/25">2x</button>
+            <button type="button" onclick="setCameraZoom(2.5)" class="zoom-btn bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/25">2.5x</button>
           </div>
 
           <!-- Live Mode Badge -->
@@ -186,7 +194,7 @@
         </button>
 
         <div class="flex gap-2 pt-0.5">
-          <input type="text" id="manualInput" placeholder="Enter Meter No (e.g. AV10098847)" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50 uppercase font-mono">
+          <input type="text" id="manualInput" placeholder="Enter Meter No (e.g. AL2684012)" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50 uppercase font-mono">
           <button id="issueBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm active:scale-95 transition shrink-0">Issue</button>
         </div>
       </div>
@@ -381,33 +389,37 @@
       if (isScanning) stopScanner();
     }
 
-    // Extracts ONLY Meter Numbers from either Box JSON ("MeterNo": [...]) or Single Meter String
+    // Universal Meter Extractor: Handles Standard JSON, Unquoted JS-Object JSON ("Meter Sr No": [...]), and Single Meter Strings
     function extractMeterNumbers(rawText) {
       const cleaned = (rawText || '').trim();
       if (!cleaned) return [];
 
-      // 1. Check if QR is JSON from Meter Box
+      // 1. Box QR Object (with or without quotes on keys, e.g., MeterNo, Meter Sr No, MeterSrNo)
       if (cleaned.startsWith('{') && cleaned.endsWith('}')) {
+        // First try standard JSON.parse
         try {
           const data = JSON.parse(cleaned);
-          if (data && Array.isArray(data.MeterNo)) {
-            return data.MeterNo
-              .map(m => String(m).trim().toUpperCase())
-              .filter(Boolean);
+          if (data && typeof data === 'object') {
+            for (const key of Object.keys(data)) {
+              if (Array.isArray(data[key]) && /meter/i.test(key)) {
+                return data[key].map(m => String(m).trim().toUpperCase()).filter(Boolean);
+              }
+            }
           }
-        } catch (e) {
-          // Fallback regex if JSON has minor formatting quirks
-          const arrMatch = cleaned.match(/"MeterNo"\s*:\s*\[([^\]]+)\]/i);
-          if (arrMatch && arrMatch[1]) {
-            return arrMatch[1]
-              .split(',')
-              .map(s => s.replace(/["'\s]/g, '').toUpperCase())
-              .filter(Boolean);
-          }
+        } catch (e) {}
+
+        // Fallback for unquoted keys like { BoxNo: "4061", Meter Sr No: [ "AL2684012", ... ] }
+        const arrayBlockMatch = cleaned.match(/\[([^\]]+)\]/);
+        if (arrayBlockMatch && arrayBlockMatch[1]) {
+          const items = arrayBlockMatch[1]
+            .split(',')
+            .map(s => s.replace(/["'\s\r\n]/g, '').toUpperCase())
+            .filter(Boolean);
+          if (items.length > 0) return items;
         }
       }
 
-      // 2. Single meter QR or manual input
+      // 2. Single meter QR (pipe or comma separated, or plain serial)
       if (cleaned.includes('|')) {
         return [cleaned.split('|')[0].trim().toUpperCase()];
       }
@@ -499,7 +511,6 @@
         }
       }
 
-      // Render Meter Number Badges in Result Card
       const displayMeters = newlyAdded.length > 0 ? newlyAdded : duplicateEntries;
       badgesContainer.innerHTML = displayMeters.map(m => `
         <span class="px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${
@@ -613,13 +624,71 @@
       if (e.key === 'Enter') issueMeters(e.target.value);
     });
 
-    // --- DUAL-MODE SCANNER ENGINE (SINGLE + CONTINUOUS) ---
+    // --- HD AUTO-FOCUS & ZOOM DUAL-MODE SCANNER ENGINE ---
     let isScanning = false;
     let mediaStream = null;
+    let videoTrack = null;
     let scanLoopId = null;
     let html5QrCode = null;
     let lastScannedCode = "";
     let lastScannedTime = 0;
+
+    async function applyAdvancedCameraConstraints(track) {
+      if (!track || !track.getCapabilities) return;
+      try {
+        const caps = track.getCapabilities();
+        const adv = [];
+
+        if (caps.focusMode && caps.focusMode.includes('continuous')) {
+          adv.push({ focusMode: 'continuous' });
+        }
+        if (caps.zoom) {
+          document.getElementById('zoomControls').classList.remove('hidden');
+          // Slight 1.3x default zoom helps small meter QR codes focus faster
+          const defaultZoom = Math.min(Math.max(1.3, caps.zoom.min), caps.zoom.max);
+          adv.push({ zoom: defaultZoom });
+        }
+
+        if (adv.length > 0) {
+          await track.applyConstraints({ advanced: adv });
+        }
+      } catch (e) {}
+    }
+
+    async function setCameraZoom(level) {
+      if (!videoTrack || !videoTrack.getCapabilities) return;
+      try {
+        const caps = videoTrack.getCapabilities();
+        if (!caps.zoom) return;
+        const clamped = Math.min(Math.max(level, caps.zoom.min), caps.zoom.max);
+        await videoTrack.applyConstraints({ advanced: [{ zoom: clamped }] });
+
+        document.querySelectorAll('.zoom-btn').forEach(btn => {
+          if (btn.innerText === `${level}x`) {
+            btn.className = "zoom-btn bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-300";
+          } else {
+            btn.className = "zoom-btn bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/25";
+          }
+        });
+      } catch (e) {}
+    }
+
+    async function triggerRefocus() {
+      if (!videoTrack || !videoTrack.getCapabilities) return;
+      try {
+        const caps = videoTrack.getCapabilities();
+        if (caps.focusMode && caps.focusMode.includes('continuous')) {
+          await videoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+          const badge = document.getElementById('scanPulseBadge');
+          badge.innerText = "🎯 Refocusing...";
+          setTimeout(() => {
+            if (isScanning) {
+              badge.innerText = scanMode === 'single' ? "🎯 Single Scan (Auto-Close)" : "⚡ Continuous Scan Active";
+            }
+          }, 700);
+        }
+      } catch (e) {}
+    }
 
     document.getElementById('scanBtn').addEventListener('click', async () => {
       if (isScanning) {
@@ -678,14 +747,19 @@
         }, 1400);
       };
 
-      // 1. Direct Native Hardware BarcodeDetector
+      // 1. Direct Native Hardware BarcodeDetector with Full HD + Continuous Auto-Focus
       if ('BarcodeDetector' in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         try {
           nativeVid.classList.remove('hidden');
           readerDiv.classList.add('hidden');
 
           mediaStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "environment" },
+            video: {
+              facingMode: { ideal: "environment" },
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
+              focusMode: { ideal: "continuous" }
+            },
             audio: false
           });
 
@@ -693,6 +767,9 @@
             mediaStream.getTracks().forEach(t => t.stop());
             return;
           }
+
+          videoTrack = mediaStream.getVideoTracks()[0];
+          await applyAdvancedCameraConstraints(videoTrack);
 
           nativeVid.srcObject = mediaStream;
           await nativeVid.play();
@@ -722,7 +799,7 @@
         }
       }
 
-      // 2. Fallback Mode
+      // 2. Fallback Mode (Html5Qrcode with Full HD & qrbox)
       try {
         readerDiv.classList.remove('hidden');
         readerDiv.innerHTML = "";
@@ -730,7 +807,17 @@
 
         await html5QrCode.start(
           { facingMode: "environment" },
-          { fps: 20, experimentalFeatures: { useBarCodeDetectorIfSupported: true } },
+          {
+            fps: 20,
+            qrbox: { width: 200, height: 180 },
+            videoConstraints: {
+              facingMode: "environment",
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
+              focusMode: "continuous"
+            },
+            experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+          },
           (decodedText) => handleDecoded(decodedText),
           () => {}
         );
@@ -747,6 +834,8 @@
       const readerDiv = document.getElementById('reader');
       const btnText = document.getElementById('scanBtnText');
 
+      document.getElementById('zoomControls').classList.add('hidden');
+
       if (scanLoopId) {
         cancelAnimationFrame(scanLoopId);
         scanLoopId = null;
@@ -756,6 +845,7 @@
         mediaStream.getTracks().forEach(track => track.stop());
         mediaStream = null;
       }
+      videoTrack = null;
       nativeVid.srcObject = null;
       nativeVid.classList.add('hidden');
 
