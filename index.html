@@ -9,116 +9,127 @@
   <style>
     * { -webkit-tap-highlight-color: transparent; }
     body { overscroll-behavior-y: none; }
-
-    /* Compact Mobile Scanner Window */
     #scannerWrapper {
-      width: 100%;
-      max-width: 320px;
-      height: 230px;
-      margin: 0 auto;
-      border-radius: 1rem;
-      position: relative;
-      background: #000;
-      overflow: hidden;
+      width: 100%; max-width: 320px; height: 225px; margin: 0 auto;
+      border-radius: 1rem; position: relative; background: #000; overflow: hidden;
     }
-    #reader, #nativeVideo {
-      width: 100% !important;
-      height: 100% !important;
-      object-fit: cover !important;
-      border-radius: 1rem;
-    }
+    #reader, #nativeVideo { width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: 1rem; }
     #reader__scan_region { border: none !important; width: 100% !important; height: 100% !important; }
     #reader__scan_region * { border: none !important; }
     #reader__scan_region svg, #reader__scan_region canvas { display: none !important; }
     #reader__dashboard_section_csr { display: none !important; }
-
-    /* Lightweight Target Frame */
     .scanner-target {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 195px;
-      height: 165px;
-      pointer-events: none;
-      z-index: 20;
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 195px; height: 160px; pointer-events: none; z-index: 20;
     }
-    .corner {
-      position: absolute;
-      width: 18px;
-      height: 18px;
-      border-color: #38bdf8;
-    }
+    .corner { position: absolute; width: 18px; height: 18px; border-color: #38bdf8; }
     .top-l { top: 0; left: 0; border-top: 3px solid #38bdf8; border-left: 3px solid #38bdf8; border-top-left-radius: 6px; }
     .top-r { top: 0; right: 0; border-top: 3px solid #38bdf8; border-right: 3px solid #38bdf8; border-top-right-radius: 6px; }
     .bot-l { bottom: 0; left: 0; border-bottom: 3px solid #38bdf8; border-left: 3px solid #38bdf8; border-bottom-left-radius: 6px; }
     .bot-r { bottom: 0; right: 0; border-bottom: 3px solid #38bdf8; border-right: 3px solid #38bdf8; border-bottom-right-radius: 6px; }
-
-    @keyframes scanLaser {
-      0% { transform: translateY(6px); }
-      100% { transform: translateY(152px); }
-    }
+    @keyframes scanLaser { 0% { transform: translateY(6px); } 100% { transform: translateY(148px); } }
     .laser-line {
-      position: absolute;
-      top: 0;
-      left: 4px;
-      right: 4px;
-      height: 2px;
-      background: #22c55e;
-      box-shadow: 0 0 8px #22c55e;
+      position: absolute; top: 0; left: 4px; right: 4px; height: 2px;
+      background: #22c55e; box-shadow: 0 0 8px #22c55e;
       animation: scanLaser 1.6s ease-in-out infinite alternate;
-      will-change: transform;
     }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-10">
 
-  <!-- 1. AUTHENTICATION LOCK SCREEN -->
+  <!-- 1. USER LOGIN SCREEN -->
   <div id="loginScreen" style="display: flex;" class="fixed inset-0 bg-slate-900/95 z-50 items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
       <div class="flex items-center justify-center mx-auto pb-1">
-        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFwAAABcCAMAAADUMSJqAAAAw1BMVEX///+Hv0CJwj+Nxz2LxT6OyT0AAFQAAFcAAE0AAFkAAFwAAFFNbVYAAE8AAEv6+voAAEh6rUcVIl+Ct0N/tEXl5eeGiJlGY1iTlKJxoEpIZ1cACl5olE49V1qFvEIcKl9jjE84UVt2p0i8vcYAAEEpPF1CXlmKi5YAADzHyM7Y2N0uM1s/Q2cAC1Z6e40hMF8LF19SdVQCF1JLUG6goq8ADklXWnZgY3sbIVducIasrLVdg1IwRFwaJVQjKVAzSVxYfFN2o/PbAAADnUlEQVRoge2Y2XaiUBREcweQSUEMRkSciKYFFQSNYmLi/39Vg2kNKrPw0ot6zIJah526UMenp0qVKlVKIf6tRPP2n1lp3jolGnxJ3vx88LJYlmTeITliIpQDRn81MWxaZilg5ooMAV4t2iV4d+ocAQAgzBLA6LaIPW8Am8y8cDAO40HxhVe1osGsye5pcH92Q9AL9ZbsQR+czcfKvFBzD8p5cAAQR3YK9N6zUwQCKhKMtDH7QW8oFwjmnenhoDkgXsh1Qd5rViXAtaBpFwNGOoh9cGsuM++FmG9vofyAYYsAo1GjWyi++oOd9LC3tBNbId4AFwHGpYf3UE5HaUrtH/T2oIR7+2A2j4Hhd+IzjDDHvcX2IXNX+Yga3AMzqmsPeGvUZ1hSLrKE/GD4AxOalF8wjJvbfEnHQPFFqPW8idEWn/HeALSsXb4PKm/SkUm5gBnS+cC0a0eU4O29wUZUnsTojc+kuX3zZyUPmC+lmcIcoA8lO5i32io24hfh73rWCjZrTNLMfQJjHbKB4efMOKW5B4bOVto7aaGcwHxSWcDogpl0fIJgmkqGbYZ3lHAoEIf+GR3J9N20w3Jhxwfi3rQZeq7wpJG2aeiCEWaN5G+FXExbIfZwbKUF41jy/dOjscpQruZQFhdiT6xSglmz3bu7UevFEt79R9cMdne8R4/NVN1Ueh3c3ooAp1DOOW77L9Ia3tqnBOPQN1AwOorkIfDu4zsCbcrE9VWIqyeX9jX7cnV8IByKNfPme8O3bXoiX09PDBLBSLYVvAWi3qS26dw/sORSjDoOjuFtM04CGK91/ppDPJ7Qdjv8C69vWWX6HPjX46RtxttPfs890RwpwjK6PMwcwVoFc2nGNg3J/q3iqKVajff4XjIzSHEFLzukTDsxF2/pcxVHfY6pO8kvu73h5RL+I4m6MaVdq6s/3hh76TNTfXn5jk0bPfRj3x9EgpE2Ysu/CIOhZ5267fBt8ZxLLCtRYLaMX8Uh4aXPXmf5cklLShmdcklMyfChNHKEvPTJfvqytgXdbTDq6XU8sMPASKbVgsR4tHh181RXP5fdPvK6adg24+0nREtV6gnpi7Gfk4sjJMK2GY1SMaewKdIXrb1REz/65t2ax5uDrkjOH9kUfJf1oTZR7dttxrVN1nh0O3s6xd42hesZZw0xW/qiJS2F3VUF4zebzOmLsXdfg4nZ5kpftPQAYb3YH8R8aWX9oFypUqVKlf4z/QVEh1NKTCtPCAAAAABJRU5ErkJggg==" alt="Logo" class="h-12 w-auto max-w-[180px] object-contain mx-auto">
+        <img src="https://www.intellismartinfra.in/_nuxt/img/new_logo_intellismart.78cdbbb.jpg" alt="Logo" class="h-11 w-auto object-contain mx-auto rounded">
       </div>
       <div>
-        <h2 class="text-lg font-bold text-slate-900">Protected Application</h2>
-        <p class="text-xs text-slate-500 mt-1">Enter Master Password to access Meter Issue Scanner</p>
+        <h2 class="text-lg font-bold text-slate-900">Smart Meter Issue Portal</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Sign in with your assigned User ID</p>
       </div>
 
-      <div class="space-y-2">
-        <input type="password" id="passInput" placeholder="Enter Password" class="w-full border border-slate-300 rounded-xl px-4 py-3 text-center text-sm tracking-wider focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50">
-        <p id="passError" class="text-xs text-red-600 font-semibold hidden">Incorrect password. Please try again.</p>
+      <div class="space-y-2.5 text-left">
+        <div>
+          <label class="text-[11px] font-semibold text-slate-500 block mb-1">Username</label>
+          <input type="text" id="userInput" placeholder="Enter Username" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50">
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-500 block mb-1">Password</label>
+          <input type="password" id="passInput" placeholder="Enter Password" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50">
+        </div>
+        <p id="loginError" class="text-xs text-red-600 font-semibold text-center hidden"></p>
       </div>
 
-      <button type="button" id="loginBtn" onclick="verifyPassword()" class="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl text-sm transition active:scale-95 shadow cursor-pointer">
-        Unlock Scanner
+      <button type="button" id="loginBtn" onclick="handleLogin()" class="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl text-sm transition active:scale-95 shadow">
+        Sign In
       </button>
     </div>
   </div>
 
-  <!-- 2. MAIN APPLICATION -->
+  <!-- 2. ADMIN USER MANAGEMENT MODAL -->
+  <div id="adminModal" class="hidden fixed inset-0 bg-slate-900/80 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-4 space-y-3 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="text-sm font-bold text-blue-900">👥 Manage Users & Passwords</h3>
+        <button onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-700 text-sm font-bold px-2">✕</button>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
+        <p class="font-bold text-slate-700">Add New User or Reset Password</p>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="admTargetUser" placeholder="Username" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+          <input type="text" id="admTargetPass" placeholder="New Password" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="admTargetRole" class="border border-slate-300 rounded-lg px-2 py-1.5 bg-white font-semibold">
+            <option value="Issuer">Issuer (Store)</option>
+            <option value="Admin">Admin</option>
+          </select>
+          <select id="admTargetStatus" class="border border-slate-300 rounded-lg px-2 py-1.5 bg-white font-semibold">
+            <option value="Active">Active</option>
+            <option value="Blocked">Blocked</option>
+          </select>
+        </div>
+        <button type="button" id="saveUserBtn" onclick="saveUserAccount()" class="w-full py-2 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-lg transition">
+          Save / Update User
+        </button>
+      </div>
+
+      <div class="space-y-1.5">
+        <span class="text-[11px] font-bold text-slate-500 uppercase">Current Users (Tap to Edit)</span>
+        <div id="adminUsersList" class="divide-y divide-slate-100 text-xs border border-slate-200 rounded-xl px-2.5">
+          <p class="text-slate-400 py-3 text-center">Loading users...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. MAIN APPLICATION -->
   <div id="appContainer" style="display: none;">
-    <!-- Exact 2-Line Header: Smart Meter / Issue Scanner -->
     <header class="bg-blue-900 text-white px-3 py-2.5 shadow sticky top-0 z-40 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <img src="https://www.intellismartinfra.in/_nuxt/img/new_logo_intellismart.78cdbbb.jpg" alt="Logo" class="h-7 w-auto object-contain rounded bg-white/10 p-0.5 shrink-0">
-        <h1 class="text-[13px] sm:text-sm font-bold leading-tight whitespace-nowrap">Smart Meter<br>Issue Scanner</h1>
+        <div class="min-w-0">
+          <h1 class="text-[13px] font-bold leading-tight truncate">Smart Meter Issue</h1>
+          <span class="text-[10px] text-blue-200 block truncate">User: <b id="activeUserLabel" class="text-white"></b></span>
+        </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <span class="bg-blue-800 border border-blue-700 text-[11px] px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap">
-          Issued: <span id="headerIssuedCount" class="text-emerald-300 font-bold">0</span>
-        </span>
-        <button id="logoutBtn" onclick="lockApp()" title="Lock App" class="bg-slate-800 hover:bg-slate-700 text-xs px-2.5 py-1.5 rounded-lg text-slate-300 shrink-0">
-          🔒
+        <button id="adminUsersBtn" onclick="openAdminModal()" class="hidden bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-bold px-2 py-1.5 rounded-lg">
+          👥 Users
+        </button>
+        <button onclick="logoutUser(false)" title="Logout" class="bg-slate-800 hover:bg-slate-700 text-[11px] px-2.5 py-1.5 rounded-lg text-slate-200 font-semibold">
+          Logout
         </button>
       </div>
     </header>
 
     <main class="max-w-md mx-auto p-3.5 space-y-3.5">
 
-      <!-- Issue Details Form (Date, Technician, DI Name, Remarks) -->
+      <!-- Issue Assignment Details -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 space-y-2.5">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-blue-900">1. Issue Assignment Details</span>
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-900">1. Issue Details</span>
           <button type="button" id="lockFormBtn" onclick="toggleLockDetails()" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
             🔓 Lock Details
           </button>
@@ -129,15 +140,32 @@
             <label class="text-[11px] font-semibold text-slate-500 block mb-1">Date of Issue *</label>
             <input type="date" id="issueDate" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600">
           </div>
-          <div>
+
+          <!-- Searchable DI Name Dropdown -->
+          <div class="relative">
             <label class="text-[11px] font-semibold text-slate-500 block mb-1">DI Name *</label>
-            <input type="text" id="diNameInput" placeholder="Enter DI Name" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600 uppercase">
+            <input type="text" id="diNameInput" autocomplete="off" placeholder="Search / Select DI"
+              onfocus="openDropdown('di')" oninput="filterDropdown('di')"
+              class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600 uppercase">
+            <div id="diDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-300 rounded-xl shadow-lg max-h-44 overflow-y-auto z-30 divide-y divide-slate-100 text-xs"></div>
           </div>
         </div>
 
+        <!-- Division Dropdown (Loaded from Google Sheet Master_List) -->
         <div>
+          <label class="text-[11px] font-semibold text-slate-500 block mb-1">Division *</label>
+          <select id="divisionInput" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="">-- Select Division --</option>
+          </select>
+        </div>
+
+        <!-- Searchable Technician Name Dropdown -->
+        <div class="relative">
           <label class="text-[11px] font-semibold text-slate-500 block mb-1">Technician Name *</label>
-          <input type="text" id="techNameInput" placeholder="Enter Technician Name" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600 uppercase">
+          <input type="text" id="techNameInput" autocomplete="off" placeholder="Search / Select Technician"
+            onfocus="openDropdown('tech')" oninput="filterDropdown('tech')"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600 uppercase">
+          <div id="techDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-300 rounded-xl shadow-lg max-h-48 overflow-y-auto z-30 divide-y divide-slate-100 text-xs"></div>
         </div>
 
         <div>
@@ -151,7 +179,7 @@
         <div id="scannerWrapper" class="hidden" onclick="triggerRefocus()">
           <video id="nativeVideo" class="hidden" playsinline muted></video>
           <div id="reader" class="hidden"></div>
-          
+
           <div id="targetBox" class="scanner-target">
             <span class="corner top-l"></span>
             <span class="corner top-r"></span>
@@ -160,7 +188,11 @@
             <div class="laser-line"></div>
           </div>
 
-          <!-- Live Mode Badge -->
+          <!-- Compact Torch / Flash Button -->
+          <button type="button" id="torchBtn" onclick="event.stopPropagation(); toggleTorch();" class="hidden absolute top-2 right-2 z-30 bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25">
+            🔦 Flash
+          </button>
+
           <div class="absolute bottom-2 inset-x-0 text-center z-30 pointer-events-none">
             <span id="scanPulseBadge" class="bg-black/75 text-emerald-300 text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
               ⚡ Continuous Scan Active
@@ -168,7 +200,7 @@
           </div>
         </div>
 
-        <!-- Scan Mode Selector (Single vs Continuous) -->
+        <!-- Scan Mode Selector -->
         <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
           <button type="button" id="modeSingleBtn" onclick="setScanMode('single')" class="py-1.5 rounded-lg transition text-slate-600">
             🎯 Single Scan
@@ -177,670 +209,6 @@
             ⚡ Continuous Scan
           </button>
         </div>
-        
+
         <button id="scanBtn" class="w-full py-3.5 bg-blue-800 hover:bg-blue-900 text-white font-semibold rounded-xl flex items-center justify-center gap-2 shadow transition active:scale-95">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-          </svg>
-          <span id="scanBtnText">Scan Box / Meter QR</span>
-        </button>
-
-        <div class="flex gap-2 pt-0.5">
-          <input type="text" id="manualInput" placeholder="Enter Meter No (e.g. AL2681979)" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50 uppercase font-mono">
-          <button id="issueBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm active:scale-95 transition shrink-0">Issue</button>
-        </div>
-      </div>
-
-      <!-- Last Scanned / Issued Meter Result Card -->
-      <div id="resultCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3 transition-all">
-        <div id="duplicateAlert" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-bold px-3 py-2 rounded-lg text-center">
-          ⚠️ Duplicate Alert!
-        </div>
-
-        <div id="successBanner" class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold px-3 py-1.5 rounded-lg text-center">
-          ✅ Meter Issued Successfully
-        </div>
-
-        <div class="space-y-2.5 text-sm">
-          <div>
-            <span class="text-xs text-slate-500 block">Issued Meter Serial Number(s)</span>
-            <div id="resMeterBadges" class="flex flex-wrap gap-1.5 mt-1"></div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2 border-t border-slate-100 pt-2.5">
-            <div>
-              <span class="text-[11px] text-slate-500 block">Date of Issue</span>
-              <span id="resIssueDate" class="font-bold text-slate-800 text-xs font-mono"></span>
-            </div>
-            <div>
-              <span class="text-[11px] text-slate-500 block">Technician</span>
-              <span id="resTechnician" class="font-bold text-blue-800 text-xs"></span>
-            </div>
-            <div>
-              <span class="text-[11px] text-slate-500 block">DI Name</span>
-              <span id="resDiName" class="font-bold text-blue-800 text-xs"></span>
-            </div>
-          </div>
-
-          <div id="resRemarkBox" class="hidden border-t border-slate-100 pt-2">
-            <span class="text-[11px] text-slate-500 block">Remarks</span>
-            <span id="resRemarks" class="font-medium text-slate-700 text-xs"></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Issued Meters History & Copy Bar -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 text-xs">
-            <span class="font-bold text-slate-800">Issued Meters</span>
-            <span id="issuedCountBadge" class="font-bold text-blue-900 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">0</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button id="clearLogBtn" onclick="clearIssuedLog()" class="hidden text-[11px] px-2 py-1 rounded-lg text-red-600 hover:bg-red-50 font-semibold transition">
-              Clear
-            </button>
-            <button id="copySheetsBtn" onclick="copyForSheets()" disabled class="bg-blue-900 hover:bg-blue-800 disabled:opacity-40 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1 shadow-sm transition active:scale-95">
-              📋 <span id="copyBtnText">Copy for Sheets</span>
-            </button>
-          </div>
-        </div>
-
-        <div id="issuedListContainer" class="divide-y divide-slate-100 max-h-72 overflow-y-auto text-xs">
-          <p class="text-slate-400 text-center py-4">No meters issued yet. Scan a Box or Meter QR to start.</p>
-        </div>
-      </div>
-
-    </main>
-  </div>
-
-  <script>
-    const REQUIRED_KEY = "Pvvnl@123";
-    let audioCtx = null;
-    let scanMode = localStorage.getItem("issueScanMode") || "continuous";
-    let isDetailsLocked = false;
-    let issuedRecords = JSON.parse(localStorage.getItem("issuedMetersLog_V2") || "[]");
-
-    // Set Today's Date by Default
-    function initDefaultDate() {
-      const today = new Date().toISOString().split('T')[0];
-      document.getElementById('issueDate').value = today;
-
-      const savedTech = localStorage.getItem("lastIssueTech");
-      const savedDi = localStorage.getItem("lastIssueDi");
-      if (savedTech) document.getElementById('techNameInput').value = savedTech;
-      if (savedDi) document.getElementById('diNameInput').value = savedDi;
-    }
-
-    function toggleLockDetails() {
-      const dateEl = document.getElementById('issueDate');
-      const diEl = document.getElementById('diNameInput');
-      const techEl = document.getElementById('techNameInput');
-      const remEl = document.getElementById('remarksInput');
-      const btn = document.getElementById('lockFormBtn');
-
-      if (!isDetailsLocked) {
-        if (!techEl.value.trim() || !diEl.value.trim()) {
-          alert("Please enter both Technician Name and DI Name before locking.");
-          return;
-        }
-        isDetailsLocked = true;
-        dateEl.disabled = true;
-        diEl.disabled = true;
-        techEl.disabled = true;
-        remEl.disabled = true;
-        [dateEl, diEl, techEl, remEl].forEach(el => el.classList.add('opacity-70', 'bg-slate-200'));
-        btn.innerText = "🔒 Locked (Tap to Edit)";
-        btn.className = "text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-300 transition";
-      } else {
-        isDetailsLocked = false;
-        dateEl.disabled = false;
-        diEl.disabled = false;
-        techEl.disabled = false;
-        remEl.disabled = false;
-        [dateEl, diEl, techEl, remEl].forEach(el => el.classList.remove('opacity-70', 'bg-slate-200'));
-        btn.innerText = "🔓 Lock Details";
-        btn.className = "text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
-      }
-    }
-
-    function setScanMode(mode) {
-      scanMode = mode;
-      localStorage.setItem("issueScanMode", mode);
-      const singleBtn = document.getElementById('modeSingleBtn');
-      const contBtn = document.getElementById('modeContinuousBtn');
-      const pulseBadge = document.getElementById('scanPulseBadge');
-
-      if (mode === 'single') {
-        singleBtn.className = "py-1.5 rounded-lg transition bg-white text-blue-900 shadow-sm";
-        contBtn.className = "py-1.5 rounded-lg transition text-slate-600";
-        if (pulseBadge) pulseBadge.innerText = "🎯 Single Scan (Auto-Close)";
-      } else {
-        contBtn.className = "py-1.5 rounded-lg transition bg-white text-blue-900 shadow-sm";
-        singleBtn.className = "py-1.5 rounded-lg transition text-slate-600";
-        if (pulseBadge) pulseBadge.innerText = "⚡ Continuous Scan Active";
-      }
-    }
-
-    function playScanBeep(isDuplicate = false) {
-      try {
-        if (navigator.vibrate) navigator.vibrate(isDuplicate ? [100, 60, 100] : 60);
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = isDuplicate ? 'sawtooth' : 'sine';
-        osc.frequency.setValueAtTime(isDuplicate ? 320 : 1150, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (isDuplicate ? 0.25 : 0.09));
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + (isDuplicate ? 0.25 : 0.09));
-      } catch (e) {}
-    }
-
-    function checkAuth() {
-      initDefaultDate();
-      setScanMode(scanMode);
-      renderIssuedList();
-      if (sessionStorage.getItem("isAppUnlocked") === "true") {
-        document.getElementById('loginScreen').style.display = 'none';
-        document.getElementById('appContainer').style.display = 'block';
-      } else {
-        document.getElementById('loginScreen').style.display = 'flex';
-        document.getElementById('appContainer').style.display = 'none';
-      }
-    }
-
-    function verifyPassword() {
-      const input = document.getElementById('passInput');
-      const err = document.getElementById('passError');
-      if (input.value.trim() === REQUIRED_KEY) {
-        err.classList.add('hidden');
-        sessionStorage.setItem("isAppUnlocked", "true");
-        document.getElementById('loginScreen').style.display = 'none';
-        document.getElementById('appContainer').style.display = 'block';
-      } else {
-        err.classList.remove('hidden');
-      }
-    }
-
-    document.getElementById('passInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        verifyPassword();
-      }
-    });
-
-    function lockApp() {
-      sessionStorage.removeItem("isAppUnlocked");
-      document.getElementById('passInput').value = '';
-      document.getElementById('appContainer').style.display = 'none';
-      document.getElementById('loginScreen').style.display = 'flex';
-      if (isScanning) stopScanner();
-    }
-
-    // UNIVERSAL SMART METER EXTRACTOR (2 Capital Letters + 6 to 12 Digits)
-    function extractMeterNumbers(rawText) {
-      const cleaned = (rawText || '').trim();
-      if (!cleaned) return [];
-
-      const upperText = cleaned.toUpperCase();
-
-      // 1. Standard word-boundary match for 2 Capital Letters + 6 to 12 Digits (e.g., AL2681979, AV10098847)
-      const serialMatches = upperText.match(/\b[A-Z]{2}[0-9]{6,12}\b/g);
-      if (serialMatches && serialMatches.length > 0) {
-        return [...new Set(serialMatches)];
-      }
-
-      // 2. Fallback: Serial range like "AV10098847-AV10098852"
-      const rangeMatch = upperText.match(/\b([A-Z]{2})([0-9]{6,12})\s*-\s*\1([0-9]{6,12})\b/);
-      if (rangeMatch) {
-        const prefix = rangeMatch[1];
-        const startNum = parseInt(rangeMatch[2], 10);
-        const endNum = parseInt(rangeMatch[3], 10);
-        const padLen = rangeMatch[2].length;
-        if (endNum >= startNum && (endNum - startNum) <= 50) {
-          const list = [];
-          for (let n = startNum; n <= endNum; n++) {
-            list.push(prefix + String(n).padStart(padLen, '0'));
-          }
-          return list;
-        }
-      }
-
-      // 3. Fallback for plain manual entry (non-JSON text)
-      if (!cleaned.startsWith('{') && !cleaned.startsWith('[')) {
-        const single = upperText.split(/[|,]/)[0].trim();
-        if (single) return [single];
-      }
-
-      return [];
-    }
-
-    function formatDisplayDate(yyyyMmDd) {
-      if (!yyyyMmDd) return '-';
-      const parts = yyyyMmDd.split('-');
-      if (parts.length === 3) return `${parts[2]}-${parts[1]}-${parts[0].slice(2)}`;
-      return yyyyMmDd;
-    }
-
-    function issueMeters(rawQrValue, isFromCamera = false) {
-      const meterList = extractMeterNumbers(rawQrValue);
-      if (meterList.length === 0) {
-        if (!isFromCamera) {
-          alert("No valid meter serial number found in the scanned QR code.");
-        }
-        return { added: 0, duplicates: 0, invalid: true };
-      }
-
-      const techName = document.getElementById('techNameInput').value.trim().toUpperCase();
-      const diName = document.getElementById('diNameInput').value.trim().toUpperCase();
-      const issueDateRaw = document.getElementById('issueDate').value;
-      const remarks = document.getElementById('remarksInput').value.trim();
-
-      if (!techName || !diName || !issueDateRaw) {
-        if (isScanning) stopScanner();
-        alert("Please fill in Date of Issue, DI Name, and Technician Name before scanning.");
-        return { added: 0, duplicates: 0 };
-      }
-
-      localStorage.setItem("lastIssueTech", techName);
-      localStorage.setItem("lastIssueDi", diName);
-
-      const formattedDate = formatDisplayDate(issueDateRaw);
-      const newlyAdded = [];
-      const duplicateEntries = [];
-
-      // Process in reverse order so unshift keeps ascending serial order at the top
-      [...meterList].reverse().forEach(serial => {
-        const existing = issuedRecords.find(r => r.serial === serial);
-        if (existing) {
-          duplicateEntries.unshift(existing);
-        } else {
-          const entry = {
-            id: Date.now() + Math.random(),
-            serial: serial,
-            date: formattedDate,
-            technician: techName,
-            diName: diName,
-            remarks: remarks
-          };
-          issuedRecords.unshift(entry);
-          newlyAdded.unshift(entry);
-        }
-      });
-
-      if (newlyAdded.length > 0) {
-        localStorage.setItem("issuedMetersLog_V2", JSON.stringify(issuedRecords));
-      }
-
-      // Update Result Card UI
-      const resCard = document.getElementById('resultCard');
-      const dupAlert = document.getElementById('duplicateAlert');
-      const successBanner = document.getElementById('successBanner');
-      const badgesContainer = document.getElementById('resMeterBadges');
-
-      resCard.classList.remove('hidden');
-
-      if (newlyAdded.length === 0 && duplicateEntries.length > 0) {
-        playScanBeep(true);
-        dupAlert.classList.remove('hidden');
-        dupAlert.innerText = duplicateEntries.length === 1
-          ? `⚠️ Duplicate! ${duplicateEntries[0].serial} was already issued to ${duplicateEntries[0].technician} on ${duplicateEntries[0].date}.`
-          : `⚠️ Duplicate Box! All ${duplicateEntries.length} meters in this box have already been issued.`;
-        successBanner.classList.add('hidden');
-      } else {
-        playScanBeep(false);
-        successBanner.classList.remove('hidden');
-        successBanner.innerText = newlyAdded.length > 1
-          ? `✅ Box Scanned: ${newlyAdded.length} Meters Issued Successfully`
-          : `✅ 1 Meter Issued Successfully`;
-
-        if (duplicateEntries.length > 0) {
-          dupAlert.classList.remove('hidden');
-          dupAlert.innerText = `⚠️ Note: ${duplicateEntries.length} meter(s) were already issued; ${newlyAdded.length} new meter(s) added.`;
-        } else {
-          dupAlert.classList.add('hidden');
-        }
-      }
-
-      const displayMeters = newlyAdded.length > 0 ? newlyAdded : duplicateEntries;
-      badgesContainer.innerHTML = displayMeters.map(m => `
-        <span class="px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${
-          newlyAdded.length > 0
-            ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
-            : 'bg-red-50 text-red-800 border border-red-200'
-        }">${m.serial}</span>
-      `).join('');
-
-      document.getElementById('resIssueDate').innerText = formattedDate;
-      document.getElementById('resTechnician').innerText = techName;
-      document.getElementById('resDiName').innerText = diName;
-
-      const remBox = document.getElementById('resRemarkBox');
-      if (remarks) {
-        remBox.classList.remove('hidden');
-        document.getElementById('resRemarks').innerText = remarks;
-      } else {
-        remBox.classList.add('hidden');
-      }
-
-      document.getElementById('manualInput').value = '';
-      renderIssuedList();
-
-      return { added: newlyAdded.length, duplicates: duplicateEntries.length, invalid: false };
-    }
-
-    function renderIssuedList() {
-      const count = issuedRecords.length;
-      document.getElementById('headerIssuedCount').innerText = count;
-      document.getElementById('issuedCountBadge').innerText = `${count} ${count === 1 ? 'Meter' : 'Meters'}`;
-
-      const copyBtn = document.getElementById('copySheetsBtn');
-      const clearBtn = document.getElementById('clearLogBtn');
-      const container = document.getElementById('issuedListContainer');
-
-      if (count === 0) {
-        copyBtn.disabled = true;
-        clearBtn.classList.add('hidden');
-        container.innerHTML = `<p class="text-slate-400 text-center py-4">No meters issued yet. Scan a Box or Meter QR to start.</p>`;
-        return;
-      }
-
-      copyBtn.disabled = false;
-      clearBtn.classList.remove('hidden');
-
-      container.innerHTML = issuedRecords.map((item, idx) => `
-        <div class="py-2.5 flex items-start justify-between gap-2">
-          <div class="min-w-0 space-y-0.5">
-            <div class="flex items-center gap-1.5">
-              <span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">#${count - idx}</span>
-              <span class="font-bold text-slate-900 font-mono text-xs">${item.serial}</span>
-              <span class="text-[10px] text-slate-400 font-mono">${item.date}</span>
-            </div>
-            <div class="text-[11px] text-blue-800 font-semibold truncate">
-              Tech: ${item.technician} <span class="text-slate-400">|</span> DI: ${item.diName}
-            </div>
-            ${item.remarks ? `<div class="text-[10px] text-slate-600 italic truncate">Remark: ${item.remarks}</div>` : ''}
-          </div>
-          <button onclick="deleteEntry(${item.id})" title="Remove" class="text-slate-400 hover:text-red-600 px-1.5 py-0.5 rounded text-xs shrink-0">✕</button>
-        </div>
-      `).join('');
-    }
-
-    function deleteEntry(id) {
-      issuedRecords = issuedRecords.filter(r => r.id !== id);
-      localStorage.setItem("issuedMetersLog_V2", JSON.stringify(issuedRecords));
-      renderIssuedList();
-    }
-
-    function clearIssuedLog() {
-      if (confirm("Are you sure you want to clear all issued meter entries?")) {
-        issuedRecords = [];
-        localStorage.removeItem("issuedMetersLog_V2");
-        document.getElementById('resultCard').classList.add('hidden');
-        renderIssuedList();
-      }
-    }
-
-    // One-Click Tab-Separated Copy for Direct Paste into Google Sheets / Excel
-    async function copyForSheets() {
-      if (issuedRecords.length === 0) return;
-
-      const header = ["Sr No", "Date of Issue", "Meter Serial No", "Technician Name", "DI Name", "Remarks"].join("\t");
-      const rows = [...issuedRecords].reverse().map((r, i) => [
-        i + 1,
-        r.date,
-        r.serial,
-        r.technician,
-        r.diName,
-        r.remarks || "-"
-      ].join("\t"));
-
-      const tsvData = [header, ...rows].join("\n");
-
-      try {
-        await navigator.clipboard.writeText(tsvData);
-        const btnText = document.getElementById('copyBtnText');
-        btnText.innerText = "Copied! Paste in Sheet";
-        setTimeout(() => { btnText.innerText = "Copy for Sheets"; }, 2200);
-      } catch (e) {
-        alert("Copy failed. Please try again.");
-      }
-    }
-
-    document.getElementById('issueBtn').addEventListener('click', () => {
-      issueMeters(document.getElementById('manualInput').value, false);
-    });
-
-    document.getElementById('manualInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') issueMeters(e.target.value, false);
-    });
-
-    // --- HD AUTO-FOCUS DUAL-MODE SCANNER ENGINE ---
-    let isScanning = false;
-    let mediaStream = null;
-    let videoTrack = null;
-    let scanLoopId = null;
-    let html5QrCode = null;
-    let lastScannedCode = "";
-    let lastScannedTime = 0;
-
-    async function applyAdvancedCameraConstraints(track) {
-      if (!track || !track.getCapabilities) return;
-      try {
-        const caps = track.getCapabilities();
-        if (caps.focusMode && caps.focusMode.includes('continuous')) {
-          await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
-        }
-      } catch (e) {}
-    }
-
-    async function triggerRefocus() {
-      if (!videoTrack || !videoTrack.getCapabilities) return;
-      try {
-        const caps = videoTrack.getCapabilities();
-        if (caps.focusMode && caps.focusMode.includes('continuous')) {
-          await videoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
-          const badge = document.getElementById('scanPulseBadge');
-          badge.innerText = "🎯 Refocusing...";
-          setTimeout(() => {
-            if (isScanning) {
-              badge.innerText = scanMode === 'single' ? "🎯 Single Scan (Auto-Close)" : "⚡ Continuous Scan Active";
-            }
-          }, 700);
-        }
-      } catch (e) {}
-    }
-
-    document.getElementById('scanBtn').addEventListener('click', async () => {
-      if (isScanning) {
-        stopScanner();
-        return;
-      }
-
-      const techName = document.getElementById('techNameInput').value.trim();
-      const diName = document.getElementById('diNameInput').value.trim();
-      if (!techName || !diName) {
-        alert("Please enter Technician Name and DI Name before opening the scanner.");
-        return;
-      }
-
-      const wrapper = document.getElementById('scannerWrapper');
-      const nativeVid = document.getElementById('nativeVideo');
-      const readerDiv = document.getElementById('reader');
-      const btnText = document.getElementById('scanBtnText');
-      const pulseBadge = document.getElementById('scanPulseBadge');
-
-      wrapper.classList.remove('hidden');
-      btnText.innerText = "Stop Scanner";
-      pulseBadge.innerText = scanMode === 'single' ? "🎯 Single Scan (Auto-Close)" : "⚡ Continuous Scan Active";
-      isScanning = true;
-      lastScannedCode = "";
-
-      const handleDecoded = (rawText) => {
-        if (!isScanning) return;
-        const rawTrimmed = (rawText || '').trim();
-        const now = Date.now();
-
-        if (rawTrimmed === lastScannedCode && (now - lastScannedTime) < 1800) {
-          return;
-        }
-
-        lastScannedCode = rawTrimmed;
-        lastScannedTime = now;
-
-        const res = issueMeters(rawTrimmed, true);
-
-        if (res.invalid) {
-          pulseBadge.innerText = "⚠️ NIC/Other QR — Scan Meter QR";
-          setTimeout(() => {
-            if (isScanning) {
-              pulseBadge.innerText = scanMode === 'single' ? "🎯 Single Scan (Auto-Close)" : "⚡ Continuous Scan Active";
-            }
-          }, 1300);
-          return;
-        }
-
-        if (scanMode === 'single') {
-          stopScanner();
-          return;
-        }
-
-        if (res.added > 0) {
-          pulseBadge.innerText = `✅ +${res.added} Meter(s) Issued!`;
-        } else if (res.duplicates > 0) {
-          pulseBadge.innerText = `⚠️ Already Issued!`;
-        }
-
-        setTimeout(() => {
-          if (isScanning && scanMode === 'continuous') {
-            pulseBadge.innerText = "⚡ Continuous Scan Active";
-          }
-        }, 1400);
-      };
-
-      // 1. Direct Native Hardware BarcodeDetector with Full HD + Continuous Auto-Focus
-      if ('BarcodeDetector' in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        try {
-          nativeVid.classList.remove('hidden');
-          readerDiv.classList.add('hidden');
-
-          mediaStream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              facingMode: { ideal: "environment" },
-              width: { ideal: 1920 },
-              height: { ideal: 1080 },
-              focusMode: { ideal: "continuous" }
-            },
-            audio: false
-          });
-
-          if (!isScanning) {
-            mediaStream.getTracks().forEach(t => t.stop());
-            return;
-          }
-
-          videoTrack = mediaStream.getVideoTracks()[0];
-          await applyAdvancedCameraConstraints(videoTrack);
-
-          nativeVid.srcObject = mediaStream;
-          await nativeVid.play();
-
-          const detector = new BarcodeDetector({
-            formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'data_matrix']
-          });
-
-          const detectFrame = async () => {
-            if (!isScanning) return;
-            if (nativeVid.readyState >= 2) {
-              try {
-                const codes = await detector.detect(nativeVid);
-                if (codes && codes.length > 0) {
-                  for (const code of codes) {
-                    const m = extractMeterNumbers(code.rawValue);
-                    if (m.length > 0) {
-                      handleDecoded(code.rawValue);
-                      break;
-                    }
-                  }
-                  if (!isScanning) return;
-                }
-              } catch (e) {}
-            }
-            scanLoopId = requestAnimationFrame(detectFrame);
-          };
-
-          scanLoopId = requestAnimationFrame(detectFrame);
-          return;
-        } catch (err) {
-          nativeVid.classList.add('hidden');
-        }
-      }
-
-      // 2. Fallback Mode (Html5Qrcode with Full HD & qrbox)
-      try {
-        readerDiv.classList.remove('hidden');
-        readerDiv.innerHTML = "";
-        html5QrCode = new Html5Qrcode("reader");
-
-        await html5QrCode.start(
-          { facingMode: "environment" },
-          {
-            fps: 20,
-            qrbox: { width: 190, height: 170 },
-            videoConstraints: {
-              facingMode: "environment",
-              width: { ideal: 1920 },
-              height: { ideal: 1080 },
-              focusMode: "continuous"
-            },
-            experimentalFeatures: { useBarCodeDetectorIfSupported: true }
-          },
-          (decodedText) => handleDecoded(decodedText),
-          () => {}
-        );
-      } catch (fallbackErr) {
-        alert("Unable to start camera. Please allow camera permission in your browser settings.");
-        stopScanner();
-      }
-    });
-
-    function stopScanner() {
-      isScanning = false;
-      const wrapper = document.getElementById('scannerWrapper');
-      const nativeVid = document.getElementById('nativeVideo');
-      const readerDiv = document.getElementById('reader');
-      const btnText = document.getElementById('scanBtnText');
-
-      if (scanLoopId) {
-        cancelAnimationFrame(scanLoopId);
-        scanLoopId = null;
-      }
-
-      if (mediaStream) {
-        mediaStream.getTracks().forEach(track => track.stop());
-        mediaStream = null;
-      }
-      videoTrack = null;
-      nativeVid.srcObject = null;
-      nativeVid.classList.add('hidden');
-
-      if (html5QrCode) {
-        html5QrCode.stop().catch(() => {}).finally(() => {
-          readerDiv.innerHTML = "";
-          readerDiv.classList.add('hidden');
-          html5QrCode = null;
-        });
-      }
-
-      wrapper.classList.add('hidden');
-      btnText.innerText = "Scan Box / Meter QR";
-    }
-
-    window.addEventListener('DOMContentLoaded', checkAuth);
-  </script>
-</body>
-</html>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="
