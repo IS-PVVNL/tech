@@ -378,7 +378,7 @@
     function extractMeterNumbers(raw) {
       const norm = (raw || '').replace(/[\r\n\t]+/g, ' ').trim(); if (!norm) return [];
       const up = norm.toUpperCase(), matches = up.match(/\b[A-Z]{2}[0-9]{6,12}\b/g);
-      if (matches && matches.length) return [...new Set(matches)];
+if (matches && matches.length) return [...new Set(matches)].sort();
       const rm = up.match(/\b([A-Z]{2})([0-9]{6,12})\s*-\s*\1([0-9]{6,12})\b/);
       if (rm) {
         const s = parseInt(rm[2], 10), e = parseInt(rm[3], 10), pad = rm[2].length;
