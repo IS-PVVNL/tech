@@ -10,7 +10,7 @@
     * { -webkit-tap-highlight-color: transparent; }
     body { overscroll-behavior-y: none; }
     #scannerWrapper {
-      width: 100%; max-width: 320px; height: 225px; margin: 0 auto;
+      width: 100%; max-width: 340px; height: 270px; margin: 0 auto;
       border-radius: 1rem; position: relative; background: #000; overflow: hidden;
     }
     #reader, #nativeVideo { width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: 1rem; }
@@ -20,14 +20,14 @@
     #reader__dashboard_section_csr { display: none !important; }
     .scanner-target {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      width: 195px; height: 160px; pointer-events: none; z-index: 20;
+      width: 225px; height: 210px; pointer-events: none; z-index: 20;
     }
-    .corner { position: absolute; width: 18px; height: 18px; border-color: #38bdf8; }
+    .corner { position: absolute; width: 20px; height: 20px; border-color: #38bdf8; }
     .top-l { top: 0; left: 0; border-top: 3px solid #38bdf8; border-left: 3px solid #38bdf8; border-top-left-radius: 6px; }
     .top-r { top: 0; right: 0; border-top: 3px solid #38bdf8; border-right: 3px solid #38bdf8; border-top-right-radius: 6px; }
     .bot-l { bottom: 0; left: 0; border-bottom: 3px solid #38bdf8; border-left: 3px solid #38bdf8; border-bottom-left-radius: 6px; }
     .bot-r { bottom: 0; right: 0; border-bottom: 3px solid #38bdf8; border-right: 3px solid #38bdf8; border-bottom-right-radius: 6px; }
-    @keyframes scanLaser { 0% { transform: translateY(6px); } 100% { transform: translateY(148px); } }
+    @keyframes scanLaser { 0% { transform: translateY(6px); } 100% { transform: translateY(198px); } }
     .laser-line {
       position: absolute; top: 0; left: 4px; right: 4px; height: 2px;
       background: #22c55e; box-shadow: 0 0 8px #22c55e;
@@ -78,7 +78,7 @@
         <p class="font-bold text-slate-700">Add New User or Reset Password</p>
         <div class="grid grid-cols-2 gap-2">
           <input type="text" id="admTargetUser" placeholder="Username" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
-          <input type="text" id="admTargetPass" placeholder="New Password" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+          <input type="password" id="admTargetPass" placeholder="New Password" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
         </div>
         <div class="grid grid-cols-2 gap-2">
           <select id="admTargetRole" class="border border-slate-300 rounded-lg px-2 py-1.5 bg-white font-semibold">
@@ -186,9 +186,15 @@
             <div class="laser-line"></div>
           </div>
 
-          <button type="button" id="torchBtn" class="hidden absolute top-2 right-2 z-30 bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25">
-            🔦 Flash
-          </button>
+          <!-- Top Controls: Zoom & Flash -->
+          <div class="absolute top-2 right-2 z-30 flex items-center gap-1.5">
+            <button type="button" id="zoomBtn" class="hidden bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25">
+              🔍 1x
+            </button>
+            <button type="button" id="torchBtn" class="hidden bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25">
+              🔦 Flash
+            </button>
+          </div>
 
           <div class="absolute bottom-2 inset-x-0 text-center z-30 pointer-events-none">
             <span id="scanPulseBadge" class="bg-black/75 text-emerald-300 text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
@@ -440,11 +446,11 @@
           return;
         }
         box.innerHTML = res.users.map(u => `
-          <div data-u="${u.username}" data-p="${u.password}" data-r="${u.role}" data-s="${u.status}" class="user-row py-2 flex items-center justify-between cursor-pointer hover:bg-slate-50">
+          <div data-u="${u.username}" data-r="${u.role}" data-s="${u.status}" class="user-row py-2 flex items-center justify-between cursor-pointer hover:bg-slate-50">
             <div>
               <span class="font-bold text-slate-900">${u.username}</span>
               <span class="text-[10px] text-slate-500 ml-1">(${u.role})</span>
-              <div class="text-[10px] text-slate-500 font-mono">Pass: ${u.password}</div>
+              <div class="text-[10px] text-slate-400 font-mono">Pass: ••••••••</div>
             </div>
             <span class="text-[10px] font-bold px-2 py-0.5 rounded ${u.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
               ${u.status}
@@ -455,7 +461,8 @@
         box.querySelectorAll('.user-row').forEach(el => {
           el.addEventListener('click', () => {
             document.getElementById('admTargetUser').value = el.dataset.u;
-            document.getElementById('admTargetPass').value = el.dataset.p;
+            document.getElementById('admTargetPass').value = '';
+            document.getElementById('admTargetPass').placeholder = 'Leave blank to keep same';
             document.getElementById('admTargetRole').value = el.dataset.r;
             document.getElementById('admTargetStatus').value = el.dataset.s;
           });
@@ -473,8 +480,8 @@
       const targetRole = document.getElementById('admTargetRole').value;
       const targetStatus = document.getElementById('admTargetStatus').value;
 
-      if (!targetUsername || !targetPassword) {
-        alert("Enter both Username and Password.");
+      if (!targetUsername) {
+        alert("Enter Username.");
         return;
       }
 
@@ -490,14 +497,15 @@
         if (!res.ok) {
           alert(res.error || "Failed to save user.");
         } else {
-          if (targetUsername.toLowerCase() === sess.username.toLowerCase()) {
+          if (targetPassword && targetUsername.toLowerCase() === sess.username.toLowerCase()) {
             sess.password = targetPassword;
             localStorage.setItem("meterAppSession", JSON.stringify(sess));
           }
           document.getElementById('admTargetUser').value = '';
           document.getElementById('admTargetPass').value = '';
+          document.getElementById('admTargetPass').placeholder = 'New Password';
           await loadAdminUsers();
-          alert("User updated! Any active session with old password will be logged out automatically.");
+          alert("User updated!");
         }
       } catch (e) {
         alert("Network error while saving user.");
@@ -822,11 +830,13 @@
       }
     }
 
-    // --- LITE HD AUTO-FOCUS SCANNER WITH TORCH ---
+    // --- HD SCANNER OPTIMIZED FOR DENSE BENTEC BOX QR + ZOOM + TORCH ---
     let isScanning = false;
     let mediaStream = null;
     let videoTrack = null;
     let torchOn = false;
+    let zoomLevel = 1;
+    let maxZoomSupported = 1;
     let scanLoopId = null;
     let html5QrCode = null;
     let lastScannedCode = "";
@@ -840,8 +850,17 @@
         const btn = document.getElementById('torchBtn');
         btn.innerText = torchOn ? "🔦 On" : "🔦 Flash";
         btn.className = torchOn
-          ? "absolute top-2 right-2 z-30 bg-amber-400 text-black text-[11px] font-bold px-2.5 py-1 rounded-full"
-          : "absolute top-2 right-2 z-30 bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25";
+          ? "bg-amber-400 text-black text-[11px] font-bold px-2.5 py-1 rounded-full"
+          : "bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25";
+      } catch (e) {}
+    }
+
+    async function toggleZoom() {
+      if (!videoTrack || maxZoomSupported <= 1) return;
+      try {
+        zoomLevel = zoomLevel === 1 ? Math.min(2, maxZoomSupported) : 1;
+        await videoTrack.applyConstraints({ advanced: [{ zoom: zoomLevel }] });
+        document.getElementById('zoomBtn').innerText = `🔍 ${zoomLevel}x`;
       } catch (e) {}
     }
 
@@ -925,6 +944,13 @@
           if (videoTrack && videoTrack.getCapabilities) {
             const caps = videoTrack.getCapabilities();
             if (caps.torch) document.getElementById('torchBtn').classList.remove('hidden');
+            if (caps.zoom && caps.zoom.max > 1) {
+              maxZoomSupported = caps.zoom.max;
+              zoomLevel = Math.min(1.6, maxZoomSupported);
+              document.getElementById('zoomBtn').innerText = `🔍 ${zoomLevel}x`;
+              document.getElementById('zoomBtn').classList.remove('hidden');
+              videoTrack.applyConstraints({ advanced: [{ zoom: zoomLevel }] }).catch(() => {});
+            }
             if (caps.focusMode && caps.focusMode.includes('continuous')) {
               videoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
             }
@@ -966,7 +992,12 @@
         html5QrCode = new Html5Qrcode("reader");
         await html5QrCode.start(
           { facingMode: "environment" },
-          { fps: 20, qrbox: { width: 190, height: 165 }, experimentalFeatures: { useBarCodeDetectorIfSupported: true } },
+          {
+            fps: 15,
+            qrbox: { width: 230, height: 215 },
+            videoConstraints: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
+            experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+          },
           (decodedText) => handleDecoded(decodedText),
           () => {}
         );
@@ -979,7 +1010,9 @@
     function stopScanner() {
       isScanning = false;
       torchOn = false;
+      zoomLevel = 1;
       document.getElementById('torchBtn').classList.add('hidden');
+      document.getElementById('zoomBtn').classList.add('hidden');
       if (scanLoopId) { cancelAnimationFrame(scanLoopId); scanLoopId = null; }
       if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
       videoTrack = null;
@@ -997,7 +1030,6 @@
       document.getElementById('scanBtnText').innerText = "Scan Box / Meter QR";
     }
 
-    // Bind all events cleanly after DOM load
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('loginBtn').addEventListener('click', handleLogin);
       document.getElementById('passInput').addEventListener('keydown', (e) => {
@@ -1032,6 +1064,7 @@
       document.getElementById('scanBtn').addEventListener('click', startOrStopScanner);
       document.getElementById('scannerWrapper').addEventListener('click', triggerRefocus);
       document.getElementById('torchBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleTorch(); });
+      document.getElementById('zoomBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleZoom(); });
 
       document.getElementById('issueBtn').addEventListener('click', () => issueMeters(document.getElementById('manualInput').value, false));
       document.getElementById('manualInput').addEventListener('keydown', (e) => {
