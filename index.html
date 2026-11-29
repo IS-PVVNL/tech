@@ -14,15 +14,13 @@
       border-radius: 1rem; position: relative; background: #000; overflow: hidden;
     }
     #reader, #nativeVideo { width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: 1rem; }
-    #reader__scan_region { border: none !important; width: 100% !important; height: 100% !important; }
-    #reader__scan_region * { border: none !important; }
-    #reader__scan_region svg, #reader__scan_region canvas { display: none !important; }
-    #reader__dashboard_section_csr { display: none !important; }
+    #reader__scan_region, #reader__scan_region * { border: none !important; }
+    #reader__scan_region svg, #reader__scan_region canvas, #reader__dashboard_section_csr { display: none !important; }
     .scanner-target {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
       width: 225px; height: 210px; pointer-events: none; z-index: 20;
     }
-    .corner { position: absolute; width: 20px; height: 20px; border-color: #38bdf8; }
+    .corner { position: absolute; width: 20px; height: 20px; }
     .top-l { top: 0; left: 0; border-top: 3px solid #38bdf8; border-left: 3px solid #38bdf8; border-top-left-radius: 6px; }
     .top-r { top: 0; right: 0; border-top: 3px solid #38bdf8; border-right: 3px solid #38bdf8; border-top-right-radius: 6px; }
     .bot-l { bottom: 0; left: 0; border-bottom: 3px solid #38bdf8; border-left: 3px solid #38bdf8; border-bottom-left-radius: 6px; }
@@ -37,43 +35,38 @@
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-10">
 
-  <!-- 1. USER LOGIN SCREEN -->
+  <!-- LOGIN SCREEN -->
   <div id="loginScreen" style="display: flex;" class="fixed inset-0 bg-slate-900/95 z-50 items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
-      <div class="flex items-center justify-center mx-auto pb-1">
-        <img src="https://www.intellismartinfra.in/_nuxt/img/new_logo_intellismart.78cdbbb.jpg" alt="Logo" class="h-11 w-auto object-contain mx-auto rounded">
-      </div>
+      <img src="https://www.intellismartinfra.in/_nuxt/img/new_logo_intellismart.78cdbbb.jpg" alt="Logo" class="h-11 w-auto object-contain mx-auto rounded">
       <div>
         <h2 class="text-lg font-bold text-slate-900">Smart Meter Issue Portal</h2>
         <p class="text-xs text-slate-500 mt-0.5">Sign in with your assigned User ID</p>
       </div>
-
       <div class="space-y-2.5 text-left">
         <div>
           <label class="text-[11px] font-semibold text-slate-500 block mb-1">Username</label>
-          <input type="text" id="userInput" placeholder="Enter Username" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50">
+          <input type="text" id="userInput" placeholder="Enter Username" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600">
         </div>
         <div>
           <label class="text-[11px] font-semibold text-slate-500 block mb-1">Password</label>
-          <input type="password" id="passInput" placeholder="Enter Password" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50">
+          <input type="password" id="passInput" placeholder="Enter Password" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600">
         </div>
         <p id="loginError" class="text-xs text-red-600 font-semibold text-center hidden"></p>
       </div>
-
-      <button type="button" id="loginBtn" class="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl text-sm transition active:scale-95 shadow cursor-pointer">
+      <button type="button" id="loginBtn" onclick="if(window.handleLogin) handleLogin()" class="w-full py-3 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl text-sm transition active:scale-95 shadow cursor-pointer">
         Sign In
       </button>
     </div>
   </div>
 
-  <!-- 2. ADMIN USER MANAGEMENT MODAL -->
+  <!-- ADMIN MODAL -->
   <div id="adminModal" class="hidden fixed inset-0 bg-slate-900/80 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-4 space-y-3 max-h-[85vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2">
         <h3 class="text-sm font-bold text-blue-900">👥 Manage Users & Passwords</h3>
         <button type="button" id="closeAdminBtn" class="text-slate-400 hover:text-slate-700 text-sm font-bold px-2">✕</button>
       </div>
-
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
         <p class="font-bold text-slate-700">Add New User or Reset Password</p>
         <div class="grid grid-cols-2 gap-2">
@@ -90,21 +83,16 @@
             <option value="Blocked">Blocked</option>
           </select>
         </div>
-        <button type="button" id="saveUserBtn" class="w-full py-2 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-lg transition">
-          Save / Update User
-        </button>
+        <button type="button" id="saveUserBtn" class="w-full py-2 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-lg">Save / Update User</button>
       </div>
-
       <div class="space-y-1.5">
         <span class="text-[11px] font-bold text-slate-500 uppercase">Current Users (Tap to Edit)</span>
-        <div id="adminUsersList" class="divide-y divide-slate-100 text-xs border border-slate-200 rounded-xl px-2.5">
-          <p class="text-slate-400 py-3 text-center">Loading users...</p>
-        </div>
+        <div id="adminUsersList" class="divide-y divide-slate-100 text-xs border border-slate-200 rounded-xl px-2.5"></div>
       </div>
     </div>
   </div>
 
-  <!-- 3. MAIN APPLICATION -->
+  <!-- MAIN APP -->
   <div id="appContainer" style="display: none;">
     <header class="bg-blue-900 text-white px-3 py-2.5 shadow sticky top-0 z-40 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
@@ -115,189 +103,125 @@
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" id="adminUsersBtn" class="hidden bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-bold px-2 py-1.5 rounded-lg">
-          👥 Users
-        </button>
-        <button type="button" id="logoutBtn" class="bg-slate-800 hover:bg-slate-700 text-[11px] px-2.5 py-1.5 rounded-lg text-slate-200 font-semibold">
-          Logout
-        </button>
+        <button type="button" id="adminUsersBtn" class="hidden bg-amber-500 text-slate-950 text-[11px] font-bold px-2 py-1.5 rounded-lg">👥 Users</button>
+        <button type="button" id="logoutBtn" class="bg-slate-800 text-[11px] px-2.5 py-1.5 rounded-lg text-slate-200 font-semibold">Logout</button>
       </div>
     </header>
 
     <main class="max-w-md mx-auto p-3.5 space-y-3.5">
-
-      <!-- Issue Assignment Details -->
+      <!-- 1. ISSUE DETAILS -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 space-y-2.5">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
           <span class="text-xs font-bold uppercase tracking-wider text-blue-900">1. Issue Details</span>
-          <button type="button" id="lockFormBtn" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-            🔓 Lock Details
-          </button>
+          <button type="button" id="lockFormBtn" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">🔓 Lock Details</button>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="text-[11px] font-semibold text-slate-500 block mb-1">Date of Issue *</label>
-            <input type="date" id="issueDate" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <input type="date" id="issueDate" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-slate-50">
           </div>
-
-          <!-- Searchable DI Name Dropdown -->
           <div class="relative">
             <label class="text-[11px] font-semibold text-slate-500 block mb-1">DI Name *</label>
-            <input type="text" id="diNameInput" autocomplete="off" placeholder="Search / Select DI"
-              class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600 uppercase">
+            <input type="text" id="diNameInput" autocomplete="off" placeholder="Search / Select DI" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-slate-50 uppercase">
             <div id="diDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-300 rounded-xl shadow-lg max-h-44 overflow-y-auto z-30 divide-y divide-slate-100 text-xs"></div>
           </div>
         </div>
 
-        <!-- Division Dropdown -->
         <div>
           <label class="text-[11px] font-semibold text-slate-500 block mb-1">Division *</label>
-          <select id="divisionInput" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600">
+          <select id="divisionInput" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-slate-50">
             <option value="">-- Select Division --</option>
           </select>
         </div>
 
-        <!-- Searchable Technician Name Dropdown -->
         <div class="relative">
           <label class="text-[11px] font-semibold text-slate-500 block mb-1">Technician Name *</label>
-          <input type="text" id="techNameInput" autocomplete="off" placeholder="Search / Select Technician"
-            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600 uppercase">
+          <input type="text" id="techNameInput" autocomplete="off" placeholder="Search / Select Technician" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold bg-slate-50 uppercase">
           <div id="techDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-300 rounded-xl shadow-lg max-h-48 overflow-y-auto z-30 divide-y divide-slate-100 text-xs"></div>
         </div>
 
         <div>
           <label class="text-[11px] font-semibold text-slate-500 block mb-1">Remarks (Optional)</label>
-          <input type="text" id="remarksInput" placeholder="e.g., Lot-2 / Urgent" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600">
+          <input type="text" id="remarksInput" placeholder="e.g., Lot-2 / Urgent" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-slate-50">
         </div>
       </div>
 
-      <!-- Scanner Controls -->
+      <!-- 2. SCANNER -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 space-y-3">
         <div id="scannerWrapper" class="hidden">
           <video id="nativeVideo" class="hidden" playsinline muted></video>
           <div id="reader" class="hidden"></div>
-
-          <div id="targetBox" class="scanner-target">
-            <span class="corner top-l"></span>
-            <span class="corner top-r"></span>
-            <span class="corner bot-l"></span>
-            <span class="corner bot-r"></span>
+          <div class="scanner-target">
+            <span class="corner top-l"></span><span class="corner top-r"></span>
+            <span class="corner bot-l"></span><span class="corner bot-r"></span>
             <div class="laser-line"></div>
           </div>
-
-          <!-- Top Controls: Zoom & Flash -->
           <div class="absolute top-2 right-2 z-30 flex items-center gap-1.5">
-            <button type="button" id="zoomBtn" class="hidden bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25">
-              🔍 1x
-            </button>
-            <button type="button" id="torchBtn" class="hidden bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25">
-              🔦 Flash
-            </button>
+            <button type="button" id="zoomBtn" class="hidden bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25">🔍 1x</button>
+            <button type="button" id="torchBtn" class="hidden bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25">🔦 Flash</button>
           </div>
-
           <div class="absolute bottom-2 inset-x-0 text-center z-30 pointer-events-none">
-            <span id="scanPulseBadge" class="bg-black/75 text-emerald-300 text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
-              ⚡ Continuous Scan Active
-            </span>
+            <span id="scanPulseBadge" class="bg-black/75 text-emerald-300 text-[10px] font-semibold px-2.5 py-0.5 rounded-full">⚡ Continuous Scan Active</span>
           </div>
         </div>
 
-        <!-- Scan Mode Selector -->
         <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
-          <button type="button" id="modeSingleBtn" class="py-1.5 rounded-lg transition text-slate-600">
-            🎯 Single Scan
-          </button>
-          <button type="button" id="modeContinuousBtn" class="py-1.5 rounded-lg transition bg-white text-blue-900 shadow-sm">
-            ⚡ Continuous Scan
-          </button>
+          <button type="button" id="modeSingleBtn" class="py-1.5 rounded-lg text-slate-600">🎯 Single Scan</button>
+          <button type="button" id="modeContinuousBtn" class="py-1.5 rounded-lg bg-white text-blue-900 shadow-sm">⚡ Continuous Scan</button>
         </div>
 
-        <button type="button" id="scanBtn" class="w-full py-3.5 bg-blue-800 hover:bg-blue-900 text-white font-semibold rounded-xl flex items-center justify-center gap-2 shadow transition active:scale-95">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-          </svg>
-          <span id="scanBtnText">Scan Box / Meter QR</span>
+        <button type="button" id="scanBtn" class="w-full py-3.5 bg-blue-800 hover:bg-blue-900 text-white font-semibold rounded-xl flex items-center justify-center gap-2 shadow active:scale-95">
+          <span id="scanBtnText">📷 Scan Box / Meter QR</span>
         </button>
 
-        <div class="flex gap-2 pt-0.5">
-          <input type="text" id="manualInput" placeholder="Enter Meter No (e.g. BT2107871)" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 bg-slate-50 uppercase font-mono">
-          <button type="button" id="issueBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm active:scale-95 transition shrink-0">Issue</button>
+        <div class="flex gap-2">
+          <input type="text" id="manualInput" placeholder="Enter Meter No (e.g. BT2107871)" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2.5 text-xs uppercase font-mono bg-slate-50">
+          <button type="button" id="issueBtn" class="bg-emerald-600 text-white px-4 py-2.5 rounded-xl font-semibold text-xs shrink-0">Issue</button>
         </div>
       </div>
 
-      <!-- Last Scanned Result Card -->
-      <div id="resultCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2.5">
+      <!-- 3. RESULT CARD -->
+      <div id="resultCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2">
         <div id="duplicateAlert" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-bold px-3 py-2 rounded-lg text-center"></div>
         <div id="successBanner" class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold px-3 py-1.5 rounded-lg text-center"></div>
-
-        <div>
-          <span class="text-xs text-slate-500 block">Meter Serial Number(s)</span>
-          <div id="resMeterBadges" class="flex flex-wrap gap-1.5 mt-1"></div>
-        </div>
-
+        <div id="resMeterBadges" class="flex flex-wrap gap-1.5"></div>
         <div class="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2 text-xs">
-          <div>
-            <span class="text-[11px] text-slate-500 block">Date & DI</span>
-            <span id="resIssueDate" class="font-bold text-slate-800 font-mono"></span>
-          </div>
-          <div>
-            <span class="text-[11px] text-slate-500 block">Technician</span>
-            <span id="resTechnician" class="font-bold text-blue-800"></span>
-          </div>
+          <div><span class="text-[11px] text-slate-500 block">Date & DI</span><span id="resIssueDate" class="font-bold font-mono"></span></div>
+          <div><span class="text-[11px] text-slate-500 block">Technician</span><span id="resTechnician" class="font-bold text-blue-800"></span></div>
         </div>
-        <div class="text-xs pt-0.5">
-          <span class="text-[11px] text-slate-500 block">Division</span>
-          <span id="resDivision" class="font-bold text-slate-800"></span>
-        </div>
+        <div class="text-xs"><span class="text-[11px] text-slate-500 block">Division</span><span id="resDivision" class="font-bold"></span></div>
       </div>
 
-      <!-- Pending Queue & One-Click Google Sheet Sync -->
+      <!-- 4. SYNC QUEUE -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 text-xs">
-            <span class="font-bold text-slate-800">Ready to Sync</span>
+            <span class="font-bold">Ready to Sync</span>
             <span id="issuedCountBadge" class="font-bold text-blue-900 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">0</span>
           </div>
           <div class="flex items-center gap-1.5">
-            <button type="button" id="clearLogBtn" class="hidden text-[11px] px-2 py-1 rounded-lg text-red-600 hover:bg-red-50 font-semibold">
-              Clear
-            </button>
-            <button type="button" id="syncSheetBtn" disabled class="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 shadow-sm transition active:scale-95">
+            <button type="button" id="clearLogBtn" class="hidden text-[11px] px-2 py-1 rounded-lg text-red-600 font-semibold">Clear</button>
+            <button type="button" id="syncSheetBtn" disabled class="bg-emerald-600 disabled:opacity-40 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm">
               ☁️ <span id="syncBtnText">Update Sheet</span>
             </button>
           </div>
         </div>
-
-        <div id="issuedListContainer" class="divide-y divide-slate-100 max-h-64 overflow-y-auto text-xs">
-          <p class="text-slate-400 text-center py-4">No meters scanned yet.</p>
-        </div>
+        <div id="issuedListContainer" class="divide-y divide-slate-100 max-h-64 overflow-y-auto text-xs"></div>
       </div>
-
     </main>
   </div>
 
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyvlh9ykWTQHoeP6UXJAo5zmzlw0n736yoc97FJTuCXT4qI8ISz9SpfDReL55IbMM0TAQ/exec";
-
-    let audioCtx = null;
-    let scanMode = localStorage.getItem("issueScanMode") || "continuous";
-    let isDetailsLocked = false;
+    let audioCtx = null, scanMode = localStorage.getItem("issueScanMode") || "continuous", isDetailsLocked = false;
     let issuedRecords = JSON.parse(localStorage.getItem("issuedMetersLog_V3") || "[]");
     let masterDiList = JSON.parse(localStorage.getItem("masterDiList") || "[]");
     let masterTechList = JSON.parse(localStorage.getItem("masterTechList") || "[]");
     let masterDivList = JSON.parse(localStorage.getItem("masterDivList") || "[]");
 
-    // Clear any old persistent login on load so session is strictly per-tab
     localStorage.removeItem("meterAppSession");
-
-    function populateDivisionDropdown() {
-      const sel = document.getElementById('divisionInput');
-      const currentVal = sel.value;
-      sel.innerHTML = `<option value="">-- Select Division --</option>` +
-        masterDivList.map(d => `<option value="${d}">${d}</option>`).join('');
-      if (currentVal && masterDivList.includes(currentVal)) sel.value = currentVal;
-    }
+    const $ = id => document.getElementById(id);
 
     function getSession() {
       try { return JSON.parse(sessionStorage.getItem("meterAppSession")); } catch (e) { return null; }
@@ -312,18 +236,344 @@
       return await res.json();
     }
 
-    async function handleLogin() {
-      const u = document.getElementById('userInput').value.trim();
-      const p = document.getElementById('passInput').value.trim();
-      const err = document.getElementById('loginError');
-      const btn = document.getElementById('loginBtn');
+    window.handleLogin = async function() {
+      const u = $('userInput').value.trim(), p = $('passInput').value.trim();
+      const err = $('loginError'), btn = $('loginBtn');
+      if (!u || !p) { err.innerText = "Please enter Username and Password."; err.classList.remove('hidden'); return; }
+      err.classList.add('hidden'); btn.disabled = true; btn.innerText = "Verifying...";
+      try {
+        const data = await apiCall({ action: "login", username: u, password: p });
+        if (!data.ok) { err.innerText = data.error || "Invalid credentials."; err.classList.remove('hidden'); return; }
+        sessionStorage.setItem("meterAppSession", JSON.stringify({ username: data.user.username, password: p, role: data.user.role }));
+        if (Array.isArray(data.diList)) { masterDiList = data.diList; localStorage.setItem("masterDiList", JSON.stringify(masterDiList)); }
+        if (Array.isArray(data.techList)) { masterTechList = data.techList; localStorage.setItem("masterTechList", JSON.stringify(masterTechList)); }
+        if (Array.isArray(data.divList)) { masterDivList = data.divList; localStorage.setItem("masterDivList", JSON.stringify(masterDivList)); }
+        $('passInput').value = '';
+        enterApp();
+      } catch (e) {
+        err.innerText = e.message || "Network error."; err.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.innerText = "Sign In";
+      }
+    };
 
-      if (!u || !p) {
-        err.innerText = "Please enter Username and Password.";
-        err.classList.remove('hidden');
-        return;
+    function populateDivisionDropdown() {
+      const sel = $('divisionInput'), cur = sel.value;
+      sel.innerHTML = `<option value="">-- Select Division --</option>` + masterDivList.map(d => `<option value="${d}">${d}</option>`).join('');
+      if (cur && masterDivList.includes(cur)) sel.value = cur;
+    }
+
+    function enterApp() {
+      const sess = getSession(); if (!sess) return;
+      $('loginScreen').style.display = 'none';
+      $('appContainer').style.display = 'block';
+      $('activeUserLabel').innerText = sess.username;
+      $('adminUsersBtn').classList.toggle('hidden', !(sess.role && sess.role.toLowerCase() === "admin"));
+      $('issueDate').value = new Date().toISOString().split('T')[0];
+      populateDivisionDropdown();
+      setScanMode(scanMode);
+      renderIssuedList();
+      verifyLiveSession();
+    }
+
+    async function verifyLiveSession() {
+      const sess = getSession(); if (!sess) return;
+      try {
+        const data = await apiCall({ action: "verifySession", username: sess.username, password: sess.password });
+        if (data.expired) { logoutUser(true, data.error); return; }
+        if (data.ok) {
+          if (Array.isArray(data.diList)) { masterDiList = data.diList; localStorage.setItem("masterDiList", JSON.stringify(masterDiList)); }
+          if (Array.isArray(data.techList)) { masterTechList = data.techList; localStorage.setItem("masterTechList", JSON.stringify(masterTechList)); }
+          if (Array.isArray(data.divList)) { masterDivList = data.divList; localStorage.setItem("masterDivList", JSON.stringify(masterDivList)); populateDivisionDropdown(); }
+        }
+      } catch (e) {}
+    }
+
+    function logoutUser(forced = false, msg = "") {
+      if (isScanning) stopScanner();
+      sessionStorage.removeItem("meterAppSession");
+      $('appContainer').style.display = 'none';
+      $('loginScreen').style.display = 'flex';
+      if (forced) { $('loginError').innerText = msg || "Session expired."; $('loginError').classList.remove('hidden'); }
+    }
+
+    async function openAdminModal() { $('adminModal').classList.remove('hidden'); await loadAdminUsers(); }
+    function closeAdminModal() { $('adminModal').classList.add('hidden'); }
+
+    async function loadAdminUsers() {
+      const sess = getSession(), box = $('adminUsersList');
+      box.innerHTML = `<p class="text-slate-400 py-3 text-center">Loading...</p>`;
+      try {
+        const res = await apiCall({ action: "getUsers", adminUser: sess.username, adminPass: sess.password });
+        if (!res.ok) { box.innerHTML = `<p class="text-red-600 py-2 text-center">${res.error}</p>`; return; }
+        box.innerHTML = res.users.map(u => `
+          <div data-u="${u.username}" data-r="${u.role}" data-s="${u.status}" class="user-row py-2 flex items-center justify-between cursor-pointer hover:bg-slate-50">
+            <div><span class="font-bold">${u.username}</span> <span class="text-[10px] text-slate-500">(${u.role})</span><div class="text-[10px] text-slate-400 font-mono">Pass: ••••••••</div></div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${u.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">${u.status}</span>
+          </div>`).join('');
+        box.querySelectorAll('.user-row').forEach(el => el.addEventListener('click', () => {
+          $('admTargetUser').value = el.dataset.u; $('admTargetPass').value = '';
+          $('admTargetPass').placeholder = 'Leave blank to keep same';
+          $('admTargetRole').value = el.dataset.r; $('admTargetStatus').value = el.dataset.s;
+        }));
+      } catch (e) { box.innerHTML = `<p class="text-red-600 py-2 text-center">Failed to load.</p>`; }
+    }
+
+    async function saveUserAccount() {
+      const sess = getSession(), btn = $('saveUserBtn'), targetUsername = $('admTargetUser').value.trim(), targetPassword = $('admTargetPass').value.trim();
+      if (!targetUsername) { alert("Enter Username."); return; }
+      btn.disabled = true; btn.innerText = "Saving...";
+      try {
+        const res = await apiCall({ action: "saveUser", adminUser: sess.username, adminPass: sess.password, targetUsername, targetPassword, targetRole: $('admTargetRole').value, targetStatus: $('admTargetStatus').value });
+        if (!res.ok) { alert(res.error || "Failed."); } else {
+          if (targetPassword && targetUsername.toLowerCase() === sess.username.toLowerCase()) { sess.password = targetPassword; sessionStorage.setItem("meterAppSession", JSON.stringify(sess)); }
+          $('admTargetUser').value = ''; $('admTargetPass').value = ''; $('admTargetPass').placeholder = 'New Password';
+          await loadAdminUsers(); alert("User updated!");
+        }
+      } catch (e) { alert("Network error."); } finally { btn.disabled = false; btn.innerText = "Save / Update User"; }
+    }
+
+    function openDropdown(type) { if (!isDetailsLocked) { filterDropdown(type); $(type === 'di' ? 'diDropdown' : 'techDropdown').classList.remove('hidden'); } }
+    function filterDropdown(type) {
+      const input = $(type === 'di' ? 'diNameInput' : 'techNameInput'), box = $(type === 'di' ? 'diDropdown' : 'techDropdown');
+      const list = type === 'di' ? masterDiList : masterTechList, q = input.value.trim().toUpperCase();
+      const filtered = list.filter(i => i.includes(q));
+      box.innerHTML = filtered.length === 0 ? `<div class="px-3 py-2 text-slate-400">No match (type manually)</div>` :
+        filtered.map(i => `<div data-val="${i}" class="dd-item px-3 py-2 font-semibold hover:bg-blue-50 cursor-pointer">${i}</div>`).join('');
+      box.querySelectorAll('.dd-item').forEach(el => el.addEventListener('mousedown', () => { input.value = el.dataset.val; box.classList.add('hidden'); }));
+      box.classList.remove('hidden');
+    }
+
+    function toggleLockDetails() {
+      const els = ['issueDate', 'diNameInput', 'divisionInput', 'techNameInput', 'remarksInput'].map($), btn = $('lockFormBtn');
+      if (!isDetailsLocked) {
+        if (!els[1].value.trim() || !els[2].value.trim() || !els[3].value.trim()) { alert("Select DI, Division & Technician first."); return; }
+        isDetailsLocked = true; els.forEach(el => { el.disabled = true; el.classList.add('opacity-70', 'bg-slate-200'); });
+        btn.innerText = "🔒 Locked (Edit)"; btn.className = "text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-300";
+      } else {
+        isDetailsLocked = false; els.forEach(el => { el.disabled = false; el.classList.remove('opacity-70', 'bg-slate-200'); });
+        btn.innerText = "🔓 Lock Details"; btn.className = "text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700";
+      }
+    }
+
+    function setScanMode(mode) {
+      scanMode = mode; localStorage.setItem("issueScanMode", mode);
+      $('modeSingleBtn').className = mode === 'single' ? "py-1.5 rounded-lg bg-white text-blue-900 shadow-sm" : "py-1.5 rounded-lg text-slate-600";
+      $('modeContinuousBtn').className = mode === 'continuous' ? "py-1.5 rounded-lg bg-white text-blue-900 shadow-sm" : "py-1.5 rounded-lg text-slate-600";
+      $('scanPulseBadge').innerText = mode === 'single' ? "🎯 Single Scan (Auto-Close)" : "⚡ Continuous Scan Active";
+    }
+
+    function playScanBeep(dup = false) {
+      try {
+        if (navigator.vibrate) navigator.vibrate(dup ? [100, 60, 100] : 60);
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = dup ? 'sawtooth' : 'sine'; osc.frequency.setValueAtTime(dup ? 320 : 1150, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.14, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dup ? 0.25 : 0.09));
+        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + (dup ? 0.25 : 0.09));
+      } catch (e) {}
+    }
+
+    function extractMeterNumbers(raw) {
+      const norm = (raw || '').replace(/[\r\n\t]+/g, ' ').trim(); if (!norm) return [];
+      const up = norm.toUpperCase(), matches = up.match(/\b[A-Z]{2}[0-9]{6,12}\b/g);
+      if (matches && matches.length) return [...new Set(matches)];
+      const rm = up.match(/\b([A-Z]{2})([0-9]{6,12})\s*-\s*\1([0-9]{6,12})\b/);
+      if (rm) {
+        const s = parseInt(rm[2], 10), e = parseInt(rm[3], 10), pad = rm[2].length;
+        if (e >= s && (e - s) <= 50) { const l = []; for (let n = s; n <= e; n++) l.push(rm[1] + String(n).padStart(pad, '0')); return l; }
+      }
+      if (!norm.startsWith('{') && !norm.startsWith('[')) { const single = up.split(/[|,]/)[0].trim(); if (single) return [single]; }
+      return [];
+    }
+
+    function issueMeters(raw, fromCam = false) {
+      const list = extractMeterNumbers(raw);
+      if (!list.length) { if (!fromCam) alert("No valid meter serial found."); return { added: 0, duplicates: 0, invalid: true }; }
+      const tech = $('techNameInput').value.trim().toUpperCase(), di = $('diNameInput').value.trim().toUpperCase();
+      const div = $('divisionInput').value.trim().toUpperCase(), dtRaw = $('issueDate').value, rem = $('remarksInput').value.trim();
+      if (!tech || !di || !div || !dtRaw) { if (isScanning) stopScanner(); alert("Select Date, DI, Division & Technician first."); return { added: 0, duplicates: 0 }; }
+      const p = dtRaw.split('-'), dt = p.length === 3 ? `${p[2]}-${p[1]}-${p[0].slice(2)}` : dtRaw;
+      const added = [], dups = [];
+      [...list].reverse().forEach(serial => {
+        const ex = issuedRecords.find(r => r.serial === serial);
+        if (ex) dups.unshift(ex);
+        else { const entry = { id: Date.now() + Math.random(), serial, date: dt, division: div, technician: tech, diName: di, remarks: rem }; issuedRecords.unshift(entry); added.unshift(entry); }
+      });
+      if (added.length) localStorage.setItem("issuedMetersLog_V3", JSON.stringify(issuedRecords));
+      $('resultCard').classList.remove('hidden');
+      if (!added.length && dups.length) {
+        playScanBeep(true); $('duplicateAlert').classList.remove('hidden');
+        $('duplicateAlert').innerText = dups.length === 1 ? `⚠️ Duplicate! ${dups[0].serial} already added.` : `⚠️ Duplicate Box! All ${dups.length} already added.`;
+        $('successBanner').classList.add('hidden');
+      } else {
+        playScanBeep(false); $('successBanner').classList.remove('hidden');
+        $('successBanner').innerText = added.length > 1 ? `✅ Box Scanned: ${added.length} Meters Added` : `✅ 1 Meter Added`;
+        $('duplicateAlert').classList.toggle('hidden', !dups.length);
+        if (dups.length) $('duplicateAlert').innerText = `⚠️ ${dups.length} duplicate skipped; ${added.length} added.`;
+      }
+      const disp = added.length ? added : dups;
+      $('resMeterBadges').innerHTML = disp.map(m => `<span class="px-2 py-0.5 rounded-md font-mono font-bold text-xs ${added.length ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'bg-red-50 text-red-800 border border-red-200'}">${m.serial}</span>`).join('');
+      $('resIssueDate').innerText = `${dt} • ${di}`; $('resTechnician').innerText = tech; $('resDivision').innerText = div;
+      $('manualInput').value = ''; renderIssuedList();
+      return { added: added.length, duplicates: dups.length, invalid: false };
+    }
+
+    function renderIssuedList() {
+      const c = issuedRecords.length;
+      $('issuedCountBadge').innerText = `${c} ${c === 1 ? 'Meter' : 'Meters'}`;
+      $('syncSheetBtn').disabled = !c; $('clearLogBtn').classList.toggle('hidden', !c);
+      if (!c) { $('issuedListContainer').innerHTML = `<p class="text-slate-400 text-center py-4">No meters scanned yet.</p>`; return; }
+      $('issuedListContainer').innerHTML = issuedRecords.map((item, idx) => `
+        <div class="py-2 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">#${c - idx}</span>
+              <span class="font-bold font-mono text-xs">${item.serial}</span>
+              <span class="text-[10px] text-slate-400 font-mono">${item.date}</span>
+            </div>
+            <div class="text-[11px] text-blue-800 font-semibold truncate">${item.technician} • DI: ${item.diName}</div>
+            <div class="text-[10px] text-slate-500 truncate">${item.division}</div>
+          </div>
+          <button type="button" data-id="${item.id}" class="del-btn text-slate-400 hover:text-red-600 px-1.5 text-xs">✕</button>
+        </div>`).join('');
+      $('issuedListContainer').querySelectorAll('.del-btn').forEach(b => b.addEventListener('click', () => {
+        issuedRecords = issuedRecords.filter(r => r.id !== Number(b.dataset.id));
+        localStorage.setItem("issuedMetersLog_V3", JSON.stringify(issuedRecords)); renderIssuedList();
+      }));
+    }
+
+    async function syncToGoogleSheet() {
+      if (!issuedRecords.length) return;
+      const sess = getSession(); if (!sess) { logoutUser(true); return; }
+      const btn = $('syncSheetBtn'), txt = $('syncBtnText'); btn.disabled = true; txt.innerText = "Updating...";
+      try {
+        const res = await apiCall({ action: "syncMeters", username: sess.username, password: sess.password, records: [...issuedRecords].reverse() });
+        if (res.expired) { logoutUser(true, res.error); return; }
+        if (!res.ok) { alert(res.error || "Sync failed."); return; }
+        issuedRecords = []; localStorage.removeItem("issuedMetersLog_V3"); $('resultCard').classList.add('hidden'); renderIssuedList();
+        let msg = `✅ ${res.savedCount} Meter(s) updated to Google Sheet!`;
+        if (res.skippedCount > 0) msg += `\n⚠️ ${res.skippedCount} duplicate(s) skipped: ${res.skippedSerials.join(", ")}`;
+        alert(msg);
+      } catch (e) { alert("Network error while syncing."); } finally { btn.disabled = !issuedRecords.length; txt.innerText = "Update Sheet"; }
+    }
+
+    // SCANNER (BENTEC DENSE QR + ZOOM + TORCH)
+    let isScanning = false, mediaStream = null, videoTrack = null, torchOn = false, zoomLevel = 1, maxZoom = 1, scanLoopId = null, html5Qr = null, lastCode = "", lastTime = 0;
+
+    async function toggleTorch() {
+      if (!videoTrack) return;
+      try {
+        torchOn = !torchOn; await videoTrack.applyConstraints({ advanced: [{ torch: torchOn }] });
+        $('torchBtn').innerText = torchOn ? "🔦 On" : "🔦 Flash";
+        $('torchBtn').className = torchOn ? "bg-amber-400 text-black text-[11px] font-bold px-2.5 py-1 rounded-full" : "bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/25";
+      } catch (e) {}
+    }
+
+    async function toggleZoom() {
+      if (!videoTrack || maxZoom <= 1) return;
+      try {
+        zoomLevel = zoomLevel === 1 ? Math.min(2, maxZoom) : 1;
+        await videoTrack.applyConstraints({ advanced: [{ zoom: zoomLevel }] });
+        $('zoomBtn').innerText = `🔍 ${zoomLevel}x`;
+      } catch (e) {}
+    }
+
+    async function startOrStopScanner() {
+      if (isScanning) { stopScanner(); return; }
+      if (!$('techNameInput').value.trim() || !$('diNameInput').value.trim() || !$('divisionInput').value.trim()) {
+        alert("Select DI Name, Division & Technician Name first."); return;
+      }
+      $('scannerWrapper').classList.remove('hidden'); $('scanBtnText').innerText = "Stop Scanner";
+      isScanning = true; lastCode = "";
+
+      const onDecode = (raw) => {
+        if (!isScanning) return;
+        const tr = (raw || '').trim(), now = Date.now();
+        if (tr === lastCode && (now - lastTime) < 1800) return;
+        lastCode = tr; lastTime = now;
+        const res = issueMeters(tr, true);
+        if (res.invalid) { $('scanPulseBadge').innerText = "⚠️ Scan Meter QR"; return; }
+        if (scanMode === 'single') { stopScanner(); return; }
+        $('scanPulseBadge').innerText = res.added > 0 ? `✅ +${res.added} Added!` : `⚠️ Already Added!`;
+        setTimeout(() => { if (isScanning) $('scanPulseBadge').innerText = "⚡ Continuous Scan Active"; }, 1300);
+      };
+
+      if ('BarcodeDetector' in window && navigator.mediaDevices?.getUserMedia) {
+        try {
+          $('nativeVideo').classList.remove('hidden'); $('reader').classList.add('hidden');
+          mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+          if (!isScanning) { mediaStream.getTracks().forEach(t => t.stop()); return; }
+          videoTrack = mediaStream.getVideoTracks()[0];
+          const caps = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
+          if (caps.torch) $('torchBtn').classList.remove('hidden');
+          if (caps.zoom && caps.zoom.max > 1) {
+            maxZoom = caps.zoom.max; zoomLevel = Math.min(1.6, maxZoom);
+            $('zoomBtn').innerText = `🔍 ${zoomLevel}x`; $('zoomBtn').classList.remove('hidden');
+            videoTrack.applyConstraints({ advanced: [{ zoom: zoomLevel }] }).catch(() => {});
+          }
+          $('nativeVideo').srcObject = mediaStream; await $('nativeVideo').play();
+          const detector = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'data_matrix'] });
+          const loop = async () => {
+            if (!isScanning) return;
+            if ($('nativeVideo').readyState >= 2) {
+              try {
+                const codes = await detector.detect($('nativeVideo'));
+                for (const c of codes) { if (extractMeterNumbers(c.rawValue).length) { onDecode(c.rawValue); break; } }
+              } catch (e) {}
+            }
+            if (isScanning) scanLoopId = requestAnimationFrame(loop);
+          };
+          scanLoopId = requestAnimationFrame(loop); return;
+        } catch (e) { $('nativeVideo').classList.add('hidden'); }
       }
 
-      err.classList.add('hidden');
-      btn.disabled = true;
-      btn.innerText = "Verifying...";
+      try {
+        $('reader').classList.remove('hidden'); $('reader').innerHTML = "";
+        html5Qr = new Html5Qrcode("reader");
+        await html5Qr.start({ facingMode: "environment" }, { fps: 15, qrbox: { width: 230, height: 215 } }, onDecode, () => {});
+      } catch (e) { alert("Camera permission error."); stopScanner(); }
+    }
+
+    function stopScanner() {
+      isScanning = false; torchOn = false; zoomLevel = 1;
+      $('torchBtn').classList.add('hidden'); $('zoomBtn').classList.add('hidden');
+      if (scanLoopId) cancelAnimationFrame(scanLoopId);
+      if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+      mediaStream = null; videoTrack = null;
+      $('nativeVideo').srcObject = null; $('nativeVideo').classList.add('hidden');
+      if (html5Qr) html5Qr.stop().catch(() => {}).finally(() => { $('reader').innerHTML = ""; $('reader').classList.add('hidden'); html5Qr = null; });
+      $('scannerWrapper').classList.add('hidden'); $('scanBtnText').innerText = "📷 Scan Box / Meter QR";
+    }
+
+    $('loginBtn').addEventListener('click', handleLogin);
+    $('passInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleLogin(); } });
+    $('adminUsersBtn').addEventListener('click', openAdminModal);
+    $('closeAdminBtn').addEventListener('click', closeAdminModal);
+    $('saveUserBtn').addEventListener('click', saveUserAccount);
+    $('logoutBtn').addEventListener('click', () => logoutUser(false));
+    $('lockFormBtn').addEventListener('click', toggleLockDetails);
+    $('diNameInput').addEventListener('focus', () => openDropdown('di'));
+    $('diNameInput').addEventListener('input', () => filterDropdown('di'));
+    $('techNameInput').addEventListener('focus', () => openDropdown('tech'));
+    $('techNameInput').addEventListener('input', () => filterDropdown('tech'));
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#diNameInput') && !e.target.closest('#diDropdown')) $('diDropdown').classList.add('hidden');
+      if (!e.target.closest('#techNameInput') && !e.target.closest('#techDropdown')) $('techDropdown').classList.add('hidden');
+    });
+    $('modeSingleBtn').addEventListener('click', () => setScanMode('single'));
+    $('modeContinuousBtn').addEventListener('click', () => setScanMode('continuous'));
+    $('scanBtn').addEventListener('click', startOrStopScanner);
+    $('torchBtn').addEventListener('click', e => { e.stopPropagation(); toggleTorch(); });
+    $('zoomBtn').addEventListener('click', e => { e.stopPropagation(); toggleZoom(); });
+    $('issueBtn').addEventListener('click', () => issueMeters($('manualInput').value, false));
+    $('manualInput').addEventListener('keydown', e => { if (e.key === 'Enter') issueMeters(e.target.value, false); });
+    $('clearLogBtn').addEventListener('click', () => { if (confirm("Clear unsynced list?")) { issuedRecords = []; localStorage.removeItem("issuedMetersLog_V3"); $('resultCard').classList.add('hidden'); renderIssuedList(); } });
+    $('syncSheetBtn').addEventListener('click', syncToGoogleSheet);
+
+    populateDivisionDropdown();
+    if (getSession()) enterApp();
+  </script>
+</body>
+</html>
