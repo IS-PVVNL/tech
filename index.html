@@ -396,7 +396,7 @@ if (matches && matches.length) return [...new Set(matches)].sort();
       if (!tech || !di || !div || !dtRaw) { if (isScanning) stopScanner(); alert("Select Date, DI, Division & Technician first."); return { added: 0, duplicates: 0 }; }
       const p = dtRaw.split('-'), dt = p.length === 3 ? `${p[2]}-${p[1]}-${p[0].slice(2)}` : dtRaw;
       const added = [], dups = [];
-      [...list].reverse().forEach(serial => {
+      list.forEach(serial => {
         const ex = issuedRecords.find(r => r.serial === serial);
         if (ex) dups.unshift(ex);
         else { const entry = { id: Date.now() + Math.random(), serial, date: dt, division: div, technician: tech, diName: di, remarks: rem }; issuedRecords.unshift(entry); added.unshift(entry); }
