@@ -143,7 +143,7 @@
 
         <div>
           <label class="text-[11px] font-semibold text-slate-500 block mb-1">Remarks (Optional)</label>
-          <input type="text" id="remarksInput" placeholder="" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-slate-50">
+          <input type="text" id="remarksInput" placeholder="e.g., Lot-2 / Urgent" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-slate-50">
         </div>
       </div>
 
@@ -378,7 +378,7 @@
     function extractMeterNumbers(raw) {
       const norm = (raw || '').replace(/[\r\n\t]+/g, ' ').trim(); if (!norm) return [];
       const up = norm.toUpperCase(), matches = up.match(/\b[A-Z]{2}[0-9]{6,12}\b/g);
-if (matches && matches.length) return [...new Set(matches)].sort();
+      if (matches && matches.length) return [...new Set(matches)].sort();
       const rm = up.match(/\b([A-Z]{2})([0-9]{6,12})\s*-\s*\1([0-9]{6,12})\b/);
       if (rm) {
         const s = parseInt(rm[2], 10), e = parseInt(rm[3], 10), pad = rm[2].length;
@@ -459,7 +459,7 @@ if (matches && matches.length) return [...new Set(matches)].sort();
       } catch (e) { alert("Network error while syncing."); } finally { btn.disabled = !issuedRecords.length; txt.innerText = "Update Sheet"; }
     }
 
-    // SCANNER (BENTEC DENSE QR + ZOOM + TORCH)
+    // SMOOTH ZERO-LAG SCANNER (720P + 160MS FRAME PACING)
     let isScanning = false, mediaStream = null, videoTrack = null, torchOn = false, zoomLevel = 1, maxZoom = 1, scanLoopId = null, html5Qr = null, lastCode = "", lastTime = 0;
 
     async function toggleTorch() {
@@ -503,7 +503,7 @@ if (matches && matches.length) return [...new Set(matches)].sort();
       if ('BarcodeDetector' in window && navigator.mediaDevices?.getUserMedia) {
         try {
           $('nativeVideo').classList.remove('hidden'); $('reader').classList.add('hidden');
-          mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+          mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
           if (!isScanning) { mediaStream.getTracks().forEach(t => t.stop()); return; }
           videoTrack = mediaStream.getVideoTracks()[0];
           const caps = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
@@ -515,9 +515,11 @@ if (matches && matches.length) return [...new Set(matches)].sort();
           }
           $('nativeVideo').srcObject = mediaStream; await $('nativeVideo').play();
           const detector = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'data_matrix'] });
-          const loop = async () => {
+          let lastDetect = 0;
+          const loop = async (now) => {
             if (!isScanning) return;
-            if ($('nativeVideo').readyState >= 2) {
+            if ($('nativeVideo').readyState >= 2 && (now - lastDetect) > 160) {
+              lastDetect = now;
               try {
                 const codes = await detector.detect($('nativeVideo'));
                 for (const c of codes) { if (extractMeterNumbers(c.rawValue).length) { onDecode(c.rawValue); break; } }
@@ -532,7 +534,7 @@ if (matches && matches.length) return [...new Set(matches)].sort();
       try {
         $('reader').classList.remove('hidden'); $('reader').innerHTML = "";
         html5Qr = new Html5Qrcode("reader");
-        await html5Qr.start({ facingMode: "environment" }, { fps: 15, qrbox: { width: 230, height: 215 } }, onDecode, () => {});
+        await html5Qr.start({ facingMode: "environment" }, { fps: 12, qrbox: { width: 230, height: 215 } }, onDecode, () => {});
       } catch (e) { alert("Camera permission error."); stopScanner(); }
     }
 
