@@ -123,7 +123,7 @@
           </div>
           <div class="relative">
             <label class="text-[11px] font-semibold text-slate-500 block mb-1">DI Name *</label>
-            <input type="text" id="diNameInput" autocomplete="off" placeholder="Search / Select DI" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-slate-50 uppercase">
+            <input type="text" id="diNameInput" autocomplete="off" placeholder="Search / Select DI" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-slate-50">
             <div id="diDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-300 rounded-xl shadow-lg max-h-44 overflow-y-auto z-30 divide-y divide-slate-100 text-xs"></div>
           </div>
         </div>
@@ -137,7 +137,7 @@
 
         <div class="relative">
           <label class="text-[11px] font-semibold text-slate-500 block mb-1">Technician Name *</label>
-          <input type="text" id="techNameInput" autocomplete="off" placeholder="Search / Select Technician" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold bg-slate-50 uppercase">
+          <input type="text" id="techNameInput" autocomplete="off" placeholder="Search / Select Technician" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold bg-slate-50">
           <div id="techDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-300 rounded-xl shadow-lg max-h-48 overflow-y-auto z-30 divide-y divide-slate-100 text-xs"></div>
         </div>
 
@@ -337,7 +337,7 @@
     function filterDropdown(type) {
       const input = $(type === 'di' ? 'diNameInput' : 'techNameInput'), box = $(type === 'di' ? 'diDropdown' : 'techDropdown');
       const list = type === 'di' ? masterDiList : masterTechList, q = input.value.trim().toUpperCase();
-      const filtered = list.filter(i => i.includes(q));
+      const filtered = list.filter(i => i.toUpperCase().includes(q));
       box.innerHTML = filtered.length === 0 ? `<div class="px-3 py-2 text-slate-400">No match (type manually)</div>` :
         filtered.map(i => `<div data-val="${i}" class="dd-item px-3 py-2 font-semibold hover:bg-blue-50 cursor-pointer">${i}</div>`).join('');
       box.querySelectorAll('.dd-item').forEach(el => el.addEventListener('mousedown', () => { input.value = el.dataset.val; box.classList.add('hidden'); }));
@@ -376,23 +376,38 @@
     }
 
     function extractMeterNumbers(raw) {
-      const norm = (raw || '').replace(/[\r\n\t]+/g, ' ').trim(); if (!norm) return [];
-      const up = norm.toUpperCase(), matches = up.match(/\b[A-Z]{2}[0-9]{6,12}\b/g);
-      if (matches && matches.length) return [...new Set(matches)].sort();
-      const rm = up.match(/\b([A-Z]{2})([0-9]{6,12})\s*-\s*\1([0-9]{6,12})\b/);
+      const norm = (raw || '').replace(/[\r\n\t]+/g, ' ').trim();
+      if (!norm) return [];
+      const up = norm.toUpperCase();
+
+      // 1. Range Format First (e.g., Kimbal: "Serials: SI20016946 To SI20016950" or "SI20016946 - SI20016950")
+      const rm = up.match(/\b([A-Z]{2})([0-9]{6,12})\s*(?:-|TO)\s*\1([0-9]{6,12})\b/);
       if (rm) {
         const s = parseInt(rm[2], 10), e = parseInt(rm[3], 10), pad = rm[2].length;
-        if (e >= s && (e - s) <= 50) { const l = []; for (let n = s; n <= e; n++) l.push(rm[1] + String(n).padStart(pad, '0')); return l; }
+        if (e >= s && (e - s) <= 100) {
+          const l = [];
+          for (let n = s; n <= e; n++) l.push(rm[1] + String(n).padStart(pad, '0'));
+          return l;
+        }
       }
-      if (!norm.startsWith('{') && !norm.startsWith('[')) { const single = up.split(/[|,]/)[0].trim(); if (single) return [single]; }
+
+      // 2. Full Serial List (BENTEC / AVON / AEW JSONs or Multi-line Lists)
+      const matches = up.match(/\b[A-Z]{2}[0-9]{6,12}\b/g);
+      if (matches && matches.length) return [...new Set(matches)].sort();
+
+      // 3. Fallback Single Barcode
+      if (!norm.startsWith('{') && !norm.startsWith('[')) {
+        const single = up.split(/[|,]/)[0].trim();
+        if (single) return [single];
+      }
       return [];
     }
 
     function issueMeters(raw, fromCam = false) {
       const list = extractMeterNumbers(raw);
       if (!list.length) { if (!fromCam) alert("No valid meter serial found."); return { added: 0, duplicates: 0, invalid: true }; }
-      const tech = $('techNameInput').value.trim().toUpperCase(), di = $('diNameInput').value.trim().toUpperCase();
-      const div = $('divisionInput').value.trim().toUpperCase(), dtRaw = $('issueDate').value, rem = $('remarksInput').value.trim();
+      const tech = $('techNameInput').value.trim(), di = $('diNameInput').value.trim();
+      const div = $('divisionInput').value.trim(), dtRaw = $('issueDate').value, rem = $('remarksInput').value.trim();
       if (!tech || !di || !div || !dtRaw) { if (isScanning) stopScanner(); alert("Select Date, DI, Division & Technician first."); return { added: 0, duplicates: 0 }; }
       const p = dtRaw.split('-'), dt = p.length === 3 ? `${p[2]}-${p[1]}-${p[0].slice(2)}` : dtRaw;
       const added = [], dups = [];
