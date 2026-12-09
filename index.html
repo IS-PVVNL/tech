@@ -10,7 +10,7 @@
     * { -webkit-tap-highlight-color: transparent; }
     body { overscroll-behavior-y: none; }
     #scannerWrapper {
-      width: 100%; max-width: 340px; height: 270px; margin: 0 auto;
+      width: 100%; max-width: 340px; height: 280px; margin: 0 auto;
       border-radius: 1rem; position: relative; background: #000; overflow: hidden;
     }
     #reader, #nativeVideo { width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: 1rem; }
@@ -18,14 +18,14 @@
     #reader__scan_region svg, #reader__scan_region canvas, #reader__dashboard_section_csr { display: none !important; }
     .scanner-target {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      width: 225px; height: 210px; pointer-events: none; z-index: 20;
+      width: 245px; height: 230px; pointer-events: none; z-index: 20;
     }
     .corner { position: absolute; width: 20px; height: 20px; }
     .top-l { top: 0; left: 0; border-top: 3px solid #38bdf8; border-left: 3px solid #38bdf8; border-top-left-radius: 6px; }
     .top-r { top: 0; right: 0; border-top: 3px solid #38bdf8; border-right: 3px solid #38bdf8; border-top-right-radius: 6px; }
     .bot-l { bottom: 0; left: 0; border-bottom: 3px solid #38bdf8; border-left: 3px solid #38bdf8; border-bottom-left-radius: 6px; }
     .bot-r { bottom: 0; right: 0; border-bottom: 3px solid #38bdf8; border-right: 3px solid #38bdf8; border-bottom-right-radius: 6px; }
-    @keyframes scanLaser { 0% { transform: translateY(6px); } 100% { transform: translateY(198px); } }
+    @keyframes scanLaser { 0% { transform: translateY(6px); } 100% { transform: translateY(218px); } }
     .laser-line {
       position: absolute; top: 0; left: 4px; right: 4px; height: 2px;
       background: #22c55e; box-shadow: 0 0 8px #22c55e;
@@ -76,7 +76,6 @@
         <div class="grid grid-cols-2 gap-2">
           <select id="admTargetRole" class="border border-slate-300 rounded-lg px-2 py-1.5 bg-white font-semibold">
             <option value="Issuer">Issuer (Store)</option>
-            <option value="Admin">Admin</option>
           </select>
           <select id="admTargetStatus" class="border border-slate-300 rounded-lg px-2 py-1.5 bg-white font-semibold">
             <option value="Active">Active</option>
@@ -175,9 +174,12 @@
           <span id="scanBtnText">📷 Scan Box / Meter QR</span>
         </button>
 
-        <div class="flex gap-2">
-          <input type="text" id="manualInput" placeholder="Enter Meter No (e.g. BT2107871)" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2.5 text-xs uppercase font-mono bg-slate-50">
-          <button type="button" id="issueBtn" class="bg-emerald-600 text-white px-4 py-2.5 rounded-xl font-semibold text-xs shrink-0">Issue</button>
+        <div class="space-y-1">
+          <div class="flex gap-2">
+            <input type="text" id="manualInput" placeholder="BT201201 or BT201201 - BT201210" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2.5 text-xs uppercase font-mono bg-slate-50">
+            <button type="button" id="issueBtn" class="bg-emerald-600 text-white px-4 py-2.5 rounded-xl font-semibold text-xs shrink-0">Issue</button>
+          </div>
+          <p class="text-[10px] text-slate-400 px-1">Tip: Single, range (e.g. <span class="font-mono">BT201201 - BT201210</span> ya <span class="font-mono">BT201201 to BT201210</span>), ya comma list daalein.</p>
         </div>
       </div>
 
@@ -314,7 +316,8 @@
         box.querySelectorAll('.user-row').forEach(el => el.addEventListener('click', () => {
           $('admTargetUser').value = el.dataset.u; $('admTargetPass').value = '';
           $('admTargetPass').placeholder = 'Leave blank to keep same';
-          $('admTargetRole').value = el.dataset.r; $('admTargetStatus').value = el.dataset.s;
+          $('admTargetRole').value = 'Issuer';
+          $('admTargetStatus').value = el.dataset.s;
         }));
       } catch (e) { box.innerHTML = `<p class="text-red-600 py-2 text-center">Failed to load.</p>`; }
     }
@@ -379,33 +382,39 @@
       const norm = (raw || '').replace(/[\r\n\t]+/g, ' ').trim();
       if (!norm) return [];
       const up = norm.toUpperCase();
+      const serialSet = new Set();
 
-      // 1. Range Format First (e.g., Kimbal: "Serials: SI20016946 To SI20016950" or "SI20016946 - SI20016950")
-      const rm = up.match(/\b([A-Z]{2})([0-9]{6,12})\s*(?:-|TO)\s*\1([0-9]{6,12})\b/);
-      if (rm) {
-        const s = parseInt(rm[2], 10), e = parseInt(rm[3], 10), pad = rm[2].length;
-        if (e >= s && (e - s) <= 100) {
-          const l = [];
-          for (let n = s; n <= e; n++) l.push(rm[1] + String(n).padStart(pad, '0'));
-          return l;
+      // 1. Range Format (Manual & Kimbal Box QR: "BT201201 - BT201210", "BT201201 to BT201210", "BT201201 - 201210")
+      const rangeRegex = /([A-Z]{2,4})([0-9]{5,14})\s*(?:-|–|—|\bTO\b)\s*(?:\1)?([0-9]{5,14})/g;
+      let strippedForIndividual = up;
+      for (const rm of up.matchAll(rangeRegex)) {
+        const prefix = rm[1], startStr = rm[2], endStr = rm[3];
+        const s = parseInt(startStr, 10), e = parseInt(endStr, 10), pad = startStr.length;
+        if (e >= s && (e - s) <= 500) {
+          for (let n = s; n <= e; n++) serialSet.add(prefix + String(n).padStart(pad, '0'));
+          strippedForIndividual = strippedForIndividual.replace(rm[0], ' ');
         }
       }
 
-      // 2. Full Serial List (BENTEC / AVON / AEW JSONs or Multi-line Lists)
-      const matches = up.match(/\b[A-Z]{2}[0-9]{6,12}\b/g);
-      if (matches && matches.length) return [...new Set(matches)].sort();
+      // 2. Full Serial List (BENTEC / AVON / AEW JSONs, Packed Strings, or Comma/Space Lists)
+      const serialMatches = strippedForIndividual.match(/(?<![A-Z])[A-Z]{2,4}[0-9]{6,14}(?![0-9])/g);
+      if (serialMatches && serialMatches.length) {
+        serialMatches.forEach(m => serialSet.add(m));
+      }
 
-      // 3. Fallback Single Barcode
+      if (serialSet.size > 0) return [...serialSet].sort();
+
+      // 3. Fallback Single Barcode (non-JSON plain barcode)
       if (!norm.startsWith('{') && !norm.startsWith('[')) {
-        const single = up.split(/[|,]/)[0].trim();
-        if (single) return [single];
+        const single = up.split(/[|,;\s]+/)[0].trim();
+        if (single && single.length >= 5) return [single];
       }
       return [];
     }
 
     function issueMeters(raw, fromCam = false) {
       const list = extractMeterNumbers(raw);
-      if (!list.length) { if (!fromCam) alert("No valid meter serial found."); return { added: 0, duplicates: 0, invalid: true }; }
+      if (!list.length) { if (!fromCam) alert("No valid meter serial or range found."); return { added: 0, duplicates: 0, invalid: true }; }
       const tech = $('techNameInput').value.trim(), di = $('diNameInput').value.trim();
       const div = $('divisionInput').value.trim(), dtRaw = $('issueDate').value, rem = $('remarksInput').value.trim();
       if (!tech || !di || !div || !dtRaw) { if (isScanning) stopScanner(); alert("Select Date, DI, Division & Technician first."); return { added: 0, duplicates: 0 }; }
@@ -420,11 +429,11 @@
       $('resultCard').classList.remove('hidden');
       if (!added.length && dups.length) {
         playScanBeep(true); $('duplicateAlert').classList.remove('hidden');
-        $('duplicateAlert').innerText = dups.length === 1 ? `⚠️ Duplicate! ${dups[0].serial} already added.` : `⚠️ Duplicate Box! All ${dups.length} already added.`;
+        $('duplicateAlert').innerText = dups.length === 1 ? `⚠️ Duplicate! ${dups[0].serial} already added.` : `⚠️ Duplicate Box/Range! All ${dups.length} already added.`;
         $('successBanner').classList.add('hidden');
       } else {
         playScanBeep(false); $('successBanner').classList.remove('hidden');
-        $('successBanner').innerText = added.length > 1 ? `✅ Box Scanned: ${added.length} Meters Added` : `✅ 1 Meter Added`;
+        $('successBanner').innerText = added.length > 1 ? `✅ ${added.length} Meters Added` : `✅ 1 Meter Added`;
         $('duplicateAlert').classList.toggle('hidden', !dups.length);
         if (dups.length) $('duplicateAlert').innerText = `⚠️ ${dups.length} duplicate skipped; ${added.length} added.`;
       }
@@ -474,7 +483,7 @@
       } catch (e) { alert("Network error while syncing."); } finally { btn.disabled = !issuedRecords.length; txt.innerText = "Update Sheet"; }
     }
 
-    // SMOOTH ZERO-LAG SCANNER (720P + 160MS FRAME PACING)
+    // HIGH-CLARITY SCANNER (1080P + 1X DEFAULT FOR DENSE BOX QRs + TAP-TO-ZOOM)
     let isScanning = false, mediaStream = null, videoTrack = null, torchOn = false, zoomLevel = 1, maxZoom = 1, scanLoopId = null, html5Qr = null, lastCode = "", lastTime = 0;
 
     async function toggleTorch() {
@@ -489,7 +498,7 @@
     async function toggleZoom() {
       if (!videoTrack || maxZoom <= 1) return;
       try {
-        zoomLevel = zoomLevel === 1 ? Math.min(2, maxZoom) : 1;
+        zoomLevel = zoomLevel === 1 ? Math.min(1.8, maxZoom) : 1;
         await videoTrack.applyConstraints({ advanced: [{ zoom: zoomLevel }] });
         $('zoomBtn').innerText = `🔍 ${zoomLevel}x`;
       } catch (e) {}
@@ -518,26 +527,33 @@
       if ('BarcodeDetector' in window && navigator.mediaDevices?.getUserMedia) {
         try {
           $('nativeVideo').classList.remove('hidden'); $('reader').classList.add('hidden');
-          mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+            audio: false
+          });
           if (!isScanning) { mediaStream.getTracks().forEach(t => t.stop()); return; }
           videoTrack = mediaStream.getVideoTracks()[0];
           const caps = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
+          if (caps.focusMode && caps.focusMode.includes('continuous')) {
+            videoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+          }
           if (caps.torch) $('torchBtn').classList.remove('hidden');
           if (caps.zoom && caps.zoom.max > 1) {
-            maxZoom = caps.zoom.max; zoomLevel = Math.min(1.6, maxZoom);
-            $('zoomBtn').innerText = `🔍 ${zoomLevel}x`; $('zoomBtn').classList.remove('hidden');
-            videoTrack.applyConstraints({ advanced: [{ zoom: zoomLevel }] }).catch(() => {});
+            maxZoom = caps.zoom.max; zoomLevel = 1;
+            $('zoomBtn').innerText = `🔍 1x`; $('zoomBtn').classList.remove('hidden');
           }
           $('nativeVideo').srcObject = mediaStream; await $('nativeVideo').play();
           const detector = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'data_matrix'] });
           let lastDetect = 0;
           const loop = async (now) => {
             if (!isScanning) return;
-            if ($('nativeVideo').readyState >= 2 && (now - lastDetect) > 160) {
+            if ($('nativeVideo').readyState >= 2 && (now - lastDetect) > 150) {
               lastDetect = now;
               try {
                 const codes = await detector.detect($('nativeVideo'));
-                for (const c of codes) { if (extractMeterNumbers(c.rawValue).length) { onDecode(c.rawValue); break; } }
+                for (const c of codes) {
+                  if (extractMeterNumbers(c.rawValue).length) { onDecode(c.rawValue); break; }
+                }
               } catch (e) {}
             }
             if (isScanning) scanLoopId = requestAnimationFrame(loop);
@@ -548,8 +564,13 @@
 
       try {
         $('reader').classList.remove('hidden'); $('reader').innerHTML = "";
-        html5Qr = new Html5Qrcode("reader");
-        await html5Qr.start({ facingMode: "environment" }, { fps: 12, qrbox: { width: 230, height: 215 } }, onDecode, () => {});
+        html5Qr = new Html5Qrcode("reader", { experimentalFeatures: { useBarCodeDetectorIfSupported: true } });
+        await html5Qr.start(
+          { facingMode: "environment" },
+          { fps: 12, qrbox: (w, h) => ({ width: Math.floor(w * 0.85), height: Math.floor(h * 0.85) }) },
+          onDecode,
+          () => {}
+        );
       } catch (e) { alert("Camera permission error."); stopScanner(); }
     }
 
